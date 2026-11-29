@@ -1,10 +1,5 @@
 import { ACCOUNT_HEADER, SESSION_REQUIRED_HEADER } from '../src/services/accountContract.js'
-import {
-  isPublicPeak,
-  PUBLIC_API_HEADER,
-  PUBLIC_MODEL,
-  PUBLIC_PEAK_HEADER,
-} from '../src/services/publicApi.js'
+import { isPublicPeak, PUBLIC_API_HEADER, PUBLIC_MODEL } from '../src/services/publicApi.js'
 import { Accounts } from './accounts.js'
 import { allowedOrigin, authResponse, sessionToken } from './authHttp.js'
 
@@ -108,7 +103,7 @@ export default {
       if (!env.PUBLIC_API_KEY) {
         return publicError('publicUnavailable', 503)
       }
-      if (isPublicPeak() && request.headers.get(PUBLIC_PEAK_HEADER) !== '1') {
+      if (isPublicPeak()) {
         return publicError('publicPeak', 403)
       }
       if (path === '/anthropic/v1/messages') {

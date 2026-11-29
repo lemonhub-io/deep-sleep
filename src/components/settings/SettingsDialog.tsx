@@ -27,7 +27,6 @@ import {
   setApiSource,
   setLocale,
   setLocation,
-  setPublicAtPeak,
   setThemePreference,
   setTtsVoice,
   useSettings,
@@ -500,7 +499,6 @@ const ApiSourceSetting = ({
 }) => {
   const t = useTranslate()
   const apiSource = useSettings((state) => state.apiSource)
-  const publicAtPeak = useSettings((state) => state.publicAtPeak)
   const publicApi = apiSource !== 'key'
   return (
     <>
@@ -519,23 +517,7 @@ const ApiSourceSetting = ({
           </Button>
         }
       />
-      {publicApi ? (
-        <SettingCell
-          label={t('publicAtPeak')}
-          description={t(publicAtPeak ? 'publicAtPeakOn' : 'publicAtPeakOff')}
-          status={null}
-          action={
-            <Button
-              variant="outlined"
-              size="m"
-              className={styles.cellButton}
-              onClick={() => setPublicAtPeak(!publicAtPeak)}
-            >
-              {t(publicAtPeak ? 'publicPeakDisallow' : 'publicPeakAllow')}
-            </Button>
-          }
-        />
-      ) : (
+      {publicApi ? null : (
         <>
           <ApiKeyField editor={editor} />
           {isMobile ? <ApiKeyConfirm editor={editor} /> : null}

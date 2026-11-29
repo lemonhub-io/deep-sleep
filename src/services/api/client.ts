@@ -2,8 +2,8 @@ import { translate, type TranslationMessage } from '../../i18n/index.js'
 import { resizeUploadImage } from '../../utils/resizeUploadImage.js'
 import { ACCOUNT_HEADER, SESSION_REQUIRED_HEADER } from '../accountContract.js'
 import { getAccount, refreshAccount } from '../auth.js'
-import { PUBLIC_API_HEADER, PUBLIC_PEAK_HEADER } from '../publicApi.js'
-import { useSettings, usesPublicApi } from '../settings.js'
+import { PUBLIC_API_HEADER } from '../publicApi.js'
+import { usesPublicApi } from '../settings.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
@@ -105,10 +105,9 @@ const PUBLIC_ERROR_CODES = ['publicPeak', 'publicModel', 'publicRate', 'publicUn
 const isPublicErrorCode = (code: string): code is (typeof PUBLIC_ERROR_CODES)[number] =>
   (PUBLIC_ERROR_CODES as readonly string[]).includes(code)
 
-/** 有自己的密钥就用它；公共接口只声明来源，并在用户允许时带上高峰期许可。 */
+/** 有自己的密钥就用它；公共接口只声明来源，密钥由 Worker 替换。 */
 const publicHeaders = (): Record<string, string> => ({
   [PUBLIC_API_HEADER]: 'public',
-  ...(useSettings.getState().publicAtPeak ? { [PUBLIC_PEAK_HEADER]: '1' } : {}),
 })
 
 const credentialHeaders = (apiKey: string): Record<string, string> => {

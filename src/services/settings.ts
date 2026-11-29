@@ -12,8 +12,6 @@ type Settings = {
   apiKey: string | null
   /** 未写过的旧设置：已有密钥视为自己的密钥，否则用公共接口。 */
   apiSource: ApiSource
-  /** 公共接口在高峰期默认关闭，打开后才随请求放行。 */
-  publicAtPeak: boolean
   locale: Locale
   themePreference: ThemePreference
   location: UserLocation | null
@@ -31,7 +29,6 @@ export const isChineseBrowser = () => navigator.language.toLowerCase().startsWit
 const defaultSettings = (): Settings => ({
   apiKey: null,
   apiSource: 'public',
-  publicAtPeak: false,
   locale: isChineseBrowser() ? 'zh-CN' : 'en-US',
   themePreference: 'system',
   location: null,
@@ -57,7 +54,6 @@ const readSettings = async (directory: FileSystemDirectoryHandle): Promise<Setti
     apiSource: stored.apiSource === 'public' || stored.apiSource === 'key'
       ? stored.apiSource
       : apiKey ? 'key' : 'public',
-    publicAtPeak: stored.publicAtPeak === true,
     location: isChineseBrowser()
       ? location?.region === 'CN' && location.province ? location : null
       : location && { region: location.region },
@@ -100,7 +96,6 @@ export const setTtsVoice = (ttsVoice: TtsVoice) => setPreference({ ttsVoice })
 export const setApiKey = (apiKey: string | null) =>
   saveSettings(apiKey ? { apiKey, apiSource: 'key' } : { apiKey })
 export const setApiSource = (apiSource: ApiSource) => setPreference({ apiSource })
-export const setPublicAtPeak = (publicAtPeak: boolean) => setPreference({ publicAtPeak })
 
 /** 当前是否走预置公共接口。已保存的自己的密钥仍留在本地，切回去即可用。 */
 export const usesPublicApi = () => useSettings.getState().apiSource !== 'key'

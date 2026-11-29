@@ -30,7 +30,9 @@ const pwaPlugin = {
             .sort((a, b) => a.name.localeCompare(b.name))
           const hash = createHash('sha256').update(source)
           for (const asset of assets) {
-            hash.update(asset.name).update(asset.source.buffer())
+            const body = asset.source.buffer()
+            // Node 20 typings reject Buffer as a hash input under TypeScript 7.
+            hash.update(asset.name).update(new Uint8Array(body.buffer, body.byteOffset, body.byteLength))
           }
           const revision = hash.digest('hex').slice(0, 16)
           const files = assets.map(({ name }) => (name === 'index.html' ? './' : `./${name}`))

@@ -14,14 +14,7 @@ export const Welcome = () => {
       {isMobile ? <MobileHeader /> : null}
       <div className={styles.welcome}>
         <div className={styles.hero}>
-          <div className={styles.markSlot}>
-            <div className={styles.ornament} aria-hidden="true">
-              <span className={styles.moon} />
-              <span className={styles.star} />
-              <span className={styles.starFar} />
-            </div>
-            <BrandMark size={66} className={styles.mark} />
-          </div>
+          <BrandMark size={66} className={styles.mark} />
           <h1 className={styles.greeting}>{t('welcomeMessageChat250808')}</h1>
         </div>
         <div className={styles.composer}>

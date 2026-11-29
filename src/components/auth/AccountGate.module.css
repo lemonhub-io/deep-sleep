@@ -47,21 +47,6 @@
   animation: var(--ds-motion-fade);
 }
 
-/* 夜空里的一弯浅月，压在轨道之下 */
-.moon {
-  position: absolute;
-  z-index: 0;
-  top: 19%;
-  right: 13%;
-  width: min(20%, 132px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #b7d4f2;
-  pointer-events: none;
-  -webkit-mask-image: radial-gradient(circle at 66% 40%, transparent 0 53%, #000 55%);
-  mask-image: radial-gradient(circle at 66% 40%, transparent 0 53%, #000 55%);
-}
-
 .orbit {
   position: absolute;
   width: 88%;
@@ -69,7 +54,6 @@
   border-radius: 50%;
   background:
     radial-gradient(circle at 67% 18%, #fff 0 2px, transparent 3px),
-    radial-gradient(circle at 46% 28%, #b7d4f2 0 2.5px, transparent 3.5px),
     radial-gradient(circle at 20% 63%, #fff 0 3px, transparent 4px),
     radial-gradient(circle at 81% 64%, #ffffffb3 0 2px, transparent 3px),
     radial-gradient(circle at 36% 89%, #ffffffcc 0 1px, transparent 2px);
@@ -221,13 +205,6 @@
 
   .art {
     display: none;
-  }
-
-  .moon {
-    top: auto;
-    bottom: 14px;
-    right: 22px;
-    width: 46px;
   }
 
   .formPanel {

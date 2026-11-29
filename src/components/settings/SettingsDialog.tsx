@@ -6,6 +6,7 @@ import {
   IconDownloadOutline16,
   IconFollowsystemOutline16,
   IconLightOutline16,
+  IconLinkOutline16,
   IconLoadingOutline16,
   IconSettingsOutline16,
   IconThinkOutline16,
@@ -41,6 +42,7 @@ import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import { FundPanel } from './FundPanel.js'
+import { SupportPanel } from './SupportPanel.js'
 import { UsagePanel } from './UsagePanel.js'
 import styles from './Settings.module.css'
 
@@ -63,6 +65,7 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
   { value: 'usage', label: 'usageTitle', icon: <IconThinkOutline16 /> },
   { value: 'fund', label: 'fundTitle', icon: <IconDataOutline16 /> },
+  { value: 'support', label: 'supportTitle', icon: <IconLinkOutline16 /> },
   { value: 'account', label: 'authAccountSettings', icon: <IconSettingsOutline16 /> },
 ]
 
@@ -123,6 +126,8 @@ const SettingsContent = ({
             <UsagePanel />
           ) : section === 'fund' ? (
             <FundPanel />
+          ) : section === 'support' ? (
+            <SupportPanel />
           ) : section === 'account' ? (
             <AccountSettings />
           ) : (

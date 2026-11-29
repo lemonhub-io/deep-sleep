@@ -13,8 +13,10 @@ export const useAccount = create<AuthState>(() => ({ account: null, returning: f
 export const getAccount = () => useAccount.getState().account
 
 export class AccountError extends Error {
-  constructor(readonly code: AccountErrorCode | 'authPasskeyUnsupported') {
+  readonly code: AccountErrorCode | 'authPasskeyUnsupported'
+  constructor(code: AccountErrorCode | 'authPasskeyUnsupported') {
     super(code)
+    this.code = code
   }
 }
 

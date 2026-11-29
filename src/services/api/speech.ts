@@ -1,4 +1,4 @@
-import { ApiError, API_ORIGIN, request } from './client.js'
+import { ApiError, API_ORIGIN, bearerHeaders, request } from './client.js'
 
 /**
  * 语音接口：
@@ -23,7 +23,7 @@ export const transcribe = async (
   form.append('file', audio, 'recording.wav')
   const response = await request(`${TOOLS_BASE_URL}/asr`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}` },
+    headers: bearerHeaders(apiKey),
     body: form,
     signal,
   })
@@ -54,7 +54,7 @@ export const synthesize = async (
 ): Promise<ReadableStream<Uint8Array>> => {
   const response = await request(`${TOOLS_BASE_URL}/tts`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    headers: { ...bearerHeaders(apiKey), 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, voice_id: voice, format: 'pcm', filter_markdown: true }),
     signal,
   })

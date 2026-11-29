@@ -6,9 +6,14 @@ import { readJson, reportStorageError, withStorage, writeJson } from './opfs.js'
 
 export type Locale = 'zh-CN' | 'en-US'
 export type ThemePreference = 'light' | 'dark' | 'system'
+export type ApiSource = 'public' | 'key'
 
 type Settings = {
   apiKey: string | null
+  /** 未写过的旧设置：已有密钥视为自己的密钥，否则用公共接口。 */
+  apiSource: ApiSource
+  /** 公共接口在高峰期默认关闭，打开后才随请求放行。 */
+  publicAtPeak: boolean
   locale: Locale
   themePreference: ThemePreference
   location: UserLocation | null
@@ -25,6 +30,8 @@ export const isChineseBrowser = () => navigator.language.toLowerCase().startsWit
 
 const defaultSettings = (): Settings => ({
   apiKey: null,
+  apiSource: 'public',
+  publicAtPeak: false,
   locale: isChineseBrowser() ? 'zh-CN' : 'en-US',
   themePreference: 'system',
   location: null,
@@ -37,13 +44,20 @@ const defaultSettings = (): Settings => ({
 export const useSettings = create<Settings>(defaultSettings)
 
 const readSettings = async (directory: FileSystemDirectoryHandle): Promise<Settings> => {
-  const stored = await readJson<Settings>(directory, SETTINGS_FILE)
+  const stored = await readJson<Partial<Settings>>(directory, SETTINGS_FILE)
   if (!stored) {
     return defaultSettings()
   }
   const location = normalizeLocation(stored.location)
+  const apiKey = typeof stored.apiKey === 'string' && stored.apiKey ? stored.apiKey : null
   return {
+    ...defaultSettings(),
     ...stored,
+    apiKey,
+    apiSource: stored.apiSource === 'public' || stored.apiSource === 'key'
+      ? stored.apiSource
+      : apiKey ? 'key' : 'public',
+    publicAtPeak: stored.publicAtPeak === true,
     location: isChineseBrowser()
       ? location?.region === 'CN' && location.province ? location : null
       : location && { region: location.region },
@@ -83,7 +97,16 @@ export const setLocation = (value: UserLocation | null) =>
   setPreference({ location: normalizeLocation(value) })
 export const setThemePreference = (themePreference: ThemePreference) => setPreference({ themePreference })
 export const setTtsVoice = (ttsVoice: TtsVoice) => setPreference({ ttsVoice })
-export const setApiKey = (apiKey: string | null) => saveSettings({ apiKey })
+export const setApiKey = (apiKey: string | null) =>
+  saveSettings(apiKey ? { apiKey, apiSource: 'key' } : { apiKey })
+export const setApiSource = (apiSource: ApiSource) => setPreference({ apiSource })
+export const setPublicAtPeak = (publicAtPeak: boolean) => setPreference({ publicAtPeak })
+
+/** 当前是否走预置公共接口。已保存的自己的密钥仍留在本地，切回去即可用。 */
+export const usesPublicApi = () => useSettings.getState().apiSource !== 'key'
+
+/** 走公共接口时不附带用户密钥，由 Worker 换上预置密钥。 */
+export const activeApiKey = () => (usesPublicApi() ? '' : useSettings.getState().apiKey ?? '')
 export const setThinking = (thinking: boolean) => setPreference({ thinking })
 export const setSearch = (search: boolean) => setPreference({ search })
 export const setSiderCollapsed = (siderCollapsed: boolean) => setPreference({ siderCollapsed })

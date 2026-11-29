@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 import type { TranslationMessage } from '../../i18n/index.js'
 import { ApiError } from '../api/client.js'
-import { classifyApiError } from '../api/errors.js'
+import { classifyApiError, publicErrorMessage } from '../api/errors.js'
 import { synthesize, TTS_SAMPLE_RATE } from '../api/speech.js'
-import { useSettings } from '../settings.js'
+import { activeApiKey, useSettings } from '../settings.js'
 
 /**
  * 朗读：同一时间只读一条回复。
@@ -54,6 +54,10 @@ const toFloat32 = (bytes: Uint8Array) => {
 }
 
 export const describeReadAloudError = (error: unknown): TranslationMessage | string => {
+  const limited = publicErrorMessage(error)
+  if (limited) {
+    return limited
+  }
   if (error instanceof ApiError && error.kind === 'protocol') {
     return error.message
   }
@@ -92,7 +96,8 @@ export const toggleReadAloud = (
   current = { controller, context }
   useReadAloud.setState({ messageId, status: 'loading' })
   // 音色在开始朗读时读取，设置中切换后下一次朗读生效
-  const { apiKey, ttsVoice } = useSettings.getState()
+  const { ttsVoice } = useSettings.getState()
+  const apiKey = activeApiKey()
 
   void (async () => {
     let nextTime = 0

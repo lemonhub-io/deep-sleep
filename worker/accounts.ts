@@ -49,6 +49,10 @@ const schema = `
     key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS auth_rates_expiry ON auth_rates(expires_at);
+  CREATE TABLE IF NOT EXISTS public_rates (
+    key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS public_rates_expiry ON public_rates(expires_at);
 `
 
 type AccountRow = {
@@ -148,6 +152,34 @@ export class Accounts extends DurableObject<object> {
     this.#sql.exec('DELETE FROM challenges WHERE expires_at <= ?', now)
     this.#sql.exec('DELETE FROM sessions WHERE expires_at <= ?', now)
     this.#sql.exec('DELETE FROM auth_rates WHERE expires_at <= ?', now)
+    this.#sql.exec('DELETE FROM public_rates WHERE expires_at <= ?', now)
+  }
+
+  /**
+   * 公共接口按账号限速，不设累计总量。
+   * 通过时返回 null；超限时返回建议等待的秒数。两个窗口都会计数。
+   */
+  claimPublicUse(accountId: string): number | null {
+    const now = Date.now()
+    const windows = [
+      { id: 'm', ms: 60_000, max: 8 },
+      { id: 't', ms: 600_000, max: 30 },
+    ]
+    return this.ctx.storage.transactionSync(() => {
+      let retryAfter = 0
+      for (const span of windows) {
+        const start = Math.floor(now / span.ms) * span.ms
+        const row = this.#sql.exec<{ attempts: number }>(`
+          INSERT INTO public_rates (key, attempts, expires_at) VALUES (?, 1, ?)
+          ON CONFLICT(key) DO UPDATE SET attempts = public_rates.attempts + 1
+          RETURNING attempts
+        `, `p:${accountId}:${span.id}:${start}`, start + span.ms).one()
+        if (row.attempts > span.max) {
+          retryAfter = Math.max(retryAfter, Math.ceil((start + span.ms - now) / 1000))
+        }
+      }
+      return retryAfter > 0 ? retryAfter : null
+    })
   }
 
   #newChallenge(purpose: ChallengeType, challenge: string, data: ChallengeData = {}) {

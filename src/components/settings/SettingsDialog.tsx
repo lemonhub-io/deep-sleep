@@ -24,8 +24,10 @@ import { installApp, usePwa } from '../../pwa/pwa.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  setApiSource,
   setLocale,
   setLocation,
+  setPublicAtPeak,
   setThemePreference,
   setTtsVoice,
   useSettings,
@@ -120,7 +122,7 @@ const SettingsContent = ({
             <AccountSettings />
           ) : (
             <>
-              <ApiKeyField editor={apiKeyEditor} />
+              <ApiSourceSetting editor={apiKeyEditor} isMobile={isMobile} />
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <SettingCell
@@ -138,7 +140,7 @@ const SettingsContent = ({
                   </Button>
                 }
               />
-              {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+
             </>
           )}
         </div>
@@ -488,6 +490,60 @@ const errorStatus = (key: TranslationKey, error: unknown): Status => ({
     : { params: { message: error instanceof Error ? error.message : String(error) } }),
   error: true,
 })
+
+const ApiSourceSetting = ({
+  editor,
+  isMobile,
+}: {
+  editor: ReturnType<typeof useApiKeyEditor>
+  isMobile: boolean
+}) => {
+  const t = useTranslate()
+  const apiSource = useSettings((state) => state.apiSource)
+  const publicAtPeak = useSettings((state) => state.publicAtPeak)
+  const publicApi = apiSource !== 'key'
+  return (
+    <>
+      <SettingCell
+        label={t('apiSource')}
+        description={t(publicApi ? 'apiSourcePublicHint' : 'apiSourceKeyHint')}
+        status={null}
+        action={
+          <Button
+            variant="outlined"
+            size="m"
+            className={styles.cellButton}
+            onClick={() => setApiSource(publicApi ? 'key' : 'public')}
+          >
+            {t(publicApi ? 'apiSourceUseKey' : 'apiSourceUsePublic')}
+          </Button>
+        }
+      />
+      {publicApi ? (
+        <SettingCell
+          label={t('publicAtPeak')}
+          description={t(publicAtPeak ? 'publicAtPeakOn' : 'publicAtPeakOff')}
+          status={null}
+          action={
+            <Button
+              variant="outlined"
+              size="m"
+              className={styles.cellButton}
+              onClick={() => setPublicAtPeak(!publicAtPeak)}
+            >
+              {t(publicAtPeak ? 'publicPeakDisallow' : 'publicPeakAllow')}
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          <ApiKeyField editor={editor} />
+          {isMobile ? <ApiKeyConfirm editor={editor} /> : null}
+        </>
+      )}
+    </>
+  )
+}
 
 const SettingCell = ({
   label,

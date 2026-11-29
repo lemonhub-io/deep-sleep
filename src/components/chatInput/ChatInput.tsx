@@ -7,7 +7,7 @@ import {
   IconStopFill16,
   IconThinkOutline14,
 } from '../base/icons.js'
-import { setSearch, setThinking, useSettings } from '../../services/settings.js'
+import { activeApiKey, setSearch, setThinking, useSettings } from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { usePwa } from '../../pwa/pwa.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
@@ -85,7 +85,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     ) {
       return
     }
-    const error = addDraftFiles(sessionId, files, useSettings.getState().apiKey ?? '')
+    const error = addDraftFiles(sessionId, files, activeApiKey())
     if (error) {
       showToast(error)
     }
@@ -93,7 +93,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const retryFile = useCallback(
     (id: string) => {
       if (navigator.onLine && !useChatStore.getState().importingHistory && ensureApiKey()) {
-        retryDraftAttachment(sessionId, id, useSettings.getState().apiKey ?? '')
+        retryDraftAttachment(sessionId, id, activeApiKey())
       }
     },
     [sessionId]

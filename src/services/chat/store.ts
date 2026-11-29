@@ -11,7 +11,7 @@ import {
   uploadAttachment,
   useUploads,
 } from '../attachments.js'
-import { useSettings } from '../settings.js'
+import { activeApiKey, useSettings } from '../settings.js'
 import { captureUsage, recordUsage, type UsageAction, type UsageRecord, type UsageStatus } from '../usage.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
@@ -836,7 +836,7 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   // 服务端判定 file_id 失效时会清掉会话里的 serverId，先用最新消息替换请求快照，
   // 否则快照里仍是旧 id，补传会直接复用它。
   request = refreshRequest(sessionId, request)
-  const apiKey = useSettings.getState().apiKey ?? ''
+  const apiKey = activeApiKey()
   const serverIds = new Map<string, string>()
   // 停止生成立即生效；上传本身不取消（输入框与其他消息可能共用同一任务），完成后照常写回 serverId
   const aborted = new Promise<never>((_, reject) => {
@@ -1033,7 +1033,7 @@ const streamReply = async (
           latestReminder
         )
         const events = streamMessage(
-          useSettings.getState().apiKey ?? '',
+          activeApiKey(),
           {
             model,
             system: SYSTEM_PROMPT,

@@ -1,4 +1,18 @@
+import type { TranslationMessage } from '../../i18n/index.js'
 import { ApiError } from './client.js'
+
+const PUBLIC_ERROR_KEYS = ['publicPeak', 'publicModel', 'publicRate', 'publicUnavailable'] as const
+
+export const isPublicErrorKey = (
+  key: string,
+): key is (typeof PUBLIC_ERROR_KEYS)[number] =>
+  (PUBLIC_ERROR_KEYS as readonly string[]).includes(key)
+
+/** 公共接口的拒绝原因优先于按状态码生成的通用文案。 */
+export const publicErrorMessage = (error: unknown): TranslationMessage | null =>
+  error instanceof ApiError && error.localMessage && isPublicErrorKey(error.localMessage.key)
+    ? error.localMessage
+    : null
 
 /**
  * 接口失败的统一分类。各调用方按自己的场景给同一种情况配不同文案，

@@ -27,7 +27,7 @@ pnpm build
 
 安装依赖后，运行 `pnpm dev:worker` 构建并在本地预览，运行 `pnpm deploy:worker` 构建并部署到 Cloudflare 账户。使用 [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) 时，将部署命令设为 `pnpm deploy:worker`。
 
-Worker 托管 `dist-worker/`，校验 DeepSleep 登录会话后将聊天、文件和语音请求转发给 DeepSeek。用户在设置中填写自己的 DeepSeek API Key。Wrangler 部署时创建 SQLite Durable Object 保存账号。使用多个域名时，可将 Worker 变量 `AUTH_ORIGIN` 设置为正式 HTTPS 站点源。通行密钥和账号都绑定站点源。
+Worker 托管 `dist-worker/`，校验 DeepSleep 登录会话后将聊天、文件和语音请求转发给 DeepSeek。已登录账号可直接使用预置公共接口，无需自己的密钥。公共接口只允许 `deepseek-flash`，北京时间 9:00–12:00 和 18:00–23:00 默认拒绝，除非该账号打开高峰期使用；每个账号每分钟 8 次、每 10 分钟 30 次，不设总量上限。自己的 API Key 不受这些限制。将 DeepSeek 密钥配置为 Worker Secret `PUBLIC_API_KEY`。Wrangler 部署时创建 SQLite Durable Object 保存账号。使用多个域名时，可将 Worker 变量 `AUTH_ORIGIN` 设置为正式 HTTPS 站点源。通行密钥和账号都绑定站点源。
 
 ## 账号
 

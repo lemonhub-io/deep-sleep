@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { useSettings } from '../../services/settings.js'
+import { useSettings, usesPublicApi } from '../../services/settings.js'
 import type { MessageUsage } from '../../services/api/types.js'
 
 /** 设置弹窗的分组：通用设置 / 数据管理 */
@@ -23,7 +23,7 @@ export const closeSettings = () => useSettingsDialog.setState({ open: false })
 
 /** 没有 API Key 时打开设置并选中 API Key 所在的「数据管理」，返回是否已有 Key */
 export const ensureApiKey = () => {
-  if (useSettings.getState().apiKey) {
+  if (usesPublicApi() || useSettings.getState().apiKey) {
     return true
   }
   openSettings('data')

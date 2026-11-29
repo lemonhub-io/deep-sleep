@@ -2,6 +2,8 @@ import { translate, type TranslationMessage } from '../../i18n/index.js'
 import { resizeUploadImage } from '../../utils/resizeUploadImage.js'
 import { ACCOUNT_HEADER, SESSION_REQUIRED_HEADER } from '../accountContract.js'
 import { getAccount, refreshAccount } from '../auth.js'
+import { PUBLIC_API_HEADER, PUBLIC_PEAK_HEADER } from '../publicApi.js'
+import { useSettings, usesPublicApi } from '../settings.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
@@ -60,6 +62,9 @@ const readErrorResponse = async (
   let message = text || fallback
   try {
     const body: unknown = JSON.parse(text)
+    if (isErrorBody(body) && body.error.code && isPublicErrorCode(body.error.code)) {
+      return new ApiError(kind, { key: body.error.code }, response.status)
+    }
     if (isErrorBody(body)) {
       message = body.error.message
     }
@@ -95,9 +100,35 @@ export const request = async (url: string, init: RequestInit): Promise<Response>
   return response
 }
 
+const PUBLIC_ERROR_CODES = ['publicPeak', 'publicModel', 'publicRate', 'publicUnavailable'] as const
+
+const isPublicErrorCode = (code: string): code is (typeof PUBLIC_ERROR_CODES)[number] =>
+  (PUBLIC_ERROR_CODES as readonly string[]).includes(code)
+
+/** 有自己的密钥就用它；公共接口只声明来源，并在用户允许时带上高峰期许可。 */
+const publicHeaders = (): Record<string, string> => ({
+  [PUBLIC_API_HEADER]: 'public',
+  ...(useSettings.getState().publicAtPeak ? { [PUBLIC_PEAK_HEADER]: '1' } : {}),
+})
+
+const credentialHeaders = (apiKey: string): Record<string, string> => {
+  if (apiKey) {
+    return { 'x-api-key': apiKey }
+  }
+  return usesPublicApi() ? publicHeaders() : {}
+}
+
+/** 语音接口使用 Authorization。空密钥不会带上 Bearer，避免被当成用户自己的密钥。 */
+export const bearerHeaders = (apiKey: string): Record<string, string> => {
+  if (apiKey) {
+    return { Authorization: `Bearer ${apiKey}` }
+  }
+  return usesPublicApi() ? publicHeaders() : {}
+}
+
 const anthropicHeaders = (apiKey: string, beta: boolean): Record<string, string> => ({
   // DeepSeek 兼容接口的鉴权方式，也可使用 Authorization: Bearer。
-  'x-api-key': apiKey,
+  ...credentialHeaders(apiKey),
   // Files API 和通过 file_id 引用图片时必传；纯文本聊天无需携带。
   ...(beta ? { 'anthropic-beta': FILES_BETA } : {}),
 })

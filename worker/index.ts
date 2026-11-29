@@ -1,4 +1,10 @@
 import { ACCOUNT_HEADER, SESSION_REQUIRED_HEADER } from '../src/services/accountContract.js'
+import {
+  isPublicPeak,
+  PUBLIC_API_HEADER,
+  PUBLIC_MODEL,
+  PUBLIC_PEAK_HEADER,
+} from '../src/services/publicApi.js'
 import { Accounts } from './accounts.js'
 import { allowedOrigin, authResponse, sessionToken } from './authHttp.js'
 
@@ -8,6 +14,8 @@ type Env = {
   ASSETS: Fetcher
   ACCOUNTS: DurableObjectNamespace<Accounts>
   AUTH_ORIGIN?: string
+  /** 预置公共接口的 DeepSeek 密钥，只通过 wrangler secret 配置。 */
+  PUBLIC_API_KEY?: string
 }
 
 const API_PREFIX = '/api'
@@ -39,6 +47,22 @@ const copyHeaders = (source: Headers, target: Headers, names: string[]) => {
 
 const apiError = (status: number, message: string, headers?: Record<string, string>) =>
   Response.json({ error: { message } }, { status, headers: { ...API_RESPONSE_HEADERS, ...headers } })
+
+const publicError = (
+  code: 'publicPeak' | 'publicModel' | 'publicRate' | 'publicUnavailable',
+  status: number,
+  retryAfter?: number,
+) =>
+  Response.json(
+    { error: { message: code, code } },
+    {
+      status,
+      headers: {
+        ...API_RESPONSE_HEADERS,
+        ...(retryAfter ? { 'Retry-After': String(retryAfter) } : {}),
+      },
+    },
+  )
 
 // eslint-disable-next-line import/no-default-export
 export default {
@@ -73,8 +97,40 @@ export default {
     }
     const headers = new Headers()
     copyHeaders(request.headers, headers, REQUEST_HEADERS)
-    if (!headers.get('Authorization') && !headers.get('X-API-Key')) {
+    const userKey = headers.get('Authorization') || headers.get('X-API-Key')
+    const wantsPublic = request.headers.get(PUBLIC_API_HEADER) === 'public'
+    if (!userKey && !wantsPublic) {
       return apiError(401, 'API key required')
+    }
+
+    let body: BodyInit | null = request.body
+    if (!userKey) {
+      if (!env.PUBLIC_API_KEY) {
+        return publicError('publicUnavailable', 503)
+      }
+      if (isPublicPeak() && request.headers.get(PUBLIC_PEAK_HEADER) !== '1') {
+        return publicError('publicPeak', 403)
+      }
+      if (path === '/anthropic/v1/messages') {
+        const raw = await request.text()
+        let model = ''
+        try {
+          const parsed = JSON.parse(raw) as { model?: unknown }
+          model = typeof parsed.model === 'string' ? parsed.model : ''
+        } catch {
+          model = ''
+        }
+        if (model !== PUBLIC_MODEL) {
+          return publicError('publicModel', 403)
+        }
+        body = raw
+      }
+      const retryAfter = await accounts.claimPublicUse(account.id)
+      if (retryAfter !== null) {
+        return publicError('publicRate', 429, retryAfter)
+      }
+      headers.set('Authorization', `Bearer ${env.PUBLIC_API_KEY}`)
+      headers.delete('X-API-Key')
     }
 
     const upstream = new URL(API_ORIGIN)
@@ -86,7 +142,7 @@ export default {
       response = await fetch(upstream, {
         method,
         headers,
-        body: request.body,
+        body,
         cache: 'no-store',
         redirect: 'manual',
         signal: request.signal,

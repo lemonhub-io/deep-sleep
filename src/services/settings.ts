@@ -21,6 +21,8 @@ type Settings = {
   siderCollapsed: boolean
   /** 每次对话附带的系统提示。空字符串表示不附加。 */
   systemPrompt: string
+  /** 基金每日提醒已展示的北京时间日期，YYYY-MM-DD。 */
+  fundSeenDay: string
 }
 
 const SETTINGS_FILE = 'settings.json'
@@ -42,6 +44,7 @@ const defaultSettings = (): Settings => ({
   search: false,
   siderCollapsed: false,
   systemPrompt: defaultSystemPrompt(),
+  fundSeenDay: '',
 })
 
 export const useSettings = create<Settings>(defaultSettings)
@@ -64,6 +67,9 @@ const readSettings = async (directory: FileSystemDirectoryHandle): Promise<Setti
       ? location?.region === 'CN' && location.province ? location : null
       : location && { region: location.region },
     systemPrompt: typeof stored.systemPrompt === 'string' ? stored.systemPrompt : defaultSystemPrompt(),
+    fundSeenDay: typeof stored.fundSeenDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(stored.fundSeenDay)
+      ? stored.fundSeenDay
+      : '',
   }
 }
 
@@ -113,3 +119,8 @@ export const setThinking = (thinking: boolean) => setPreference({ thinking })
 export const setSearch = (search: boolean) => setPreference({ search })
 export const setSiderCollapsed = (siderCollapsed: boolean) => setPreference({ siderCollapsed })
 export const setSystemPrompt = (systemPrompt: string) => setPreference({ systemPrompt: systemPrompt.trim() })
+export const markFundSeen = (day: string) => {
+  if (useSettings.getState().fundSeenDay !== day) {
+    setPreference({ fundSeenDay: day })
+  }
+}

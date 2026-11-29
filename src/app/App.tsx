@@ -18,6 +18,7 @@ import { SessionView } from '../components/session/SessionView.js'
 import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
 import { ensureApiKey } from '../components/settings/settingsDialogState.js'
+import { FundNotice } from '../components/settings/FundPanel.js'
 import { SettingsDialog } from '../components/settings/SettingsDialog.js'
 import { Toast } from '../components/base/Toast.js'
 import { showToast } from '../components/base/toastState.js'
@@ -146,6 +147,7 @@ export const App = () => {
         {settingsReady ? (isMobile ? <MobileSider /> : siderCollapsed ? null : <Sider />) : null}
         <main className={styles.main}>
           <AppStatus />
+          {settingsReady ? <FundNotice /> : null}
           {saveError ? (
             <div className={styles.saveError} role="alert">
               <span>{t('sessionSaveFailed')}</span>

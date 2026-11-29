@@ -40,6 +40,7 @@ import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
+import { FundPanel } from './FundPanel.js'
 import { UsagePanel } from './UsagePanel.js'
 import styles from './Settings.module.css'
 
@@ -61,6 +62,7 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
   },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
   { value: 'usage', label: 'usageTitle', icon: <IconThinkOutline16 /> },
+  { value: 'fund', label: 'fundTitle', icon: <IconDataOutline16 /> },
   { value: 'account', label: 'authAccountSettings', icon: <IconSettingsOutline16 /> },
 ]
 
@@ -119,6 +121,8 @@ const SettingsContent = ({
             </>
           ) : section === 'usage' ? (
             <UsagePanel />
+          ) : section === 'fund' ? (
+            <FundPanel />
           ) : section === 'account' ? (
             <AccountSettings />
           ) : (

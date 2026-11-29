@@ -21,7 +21,7 @@ To build the static site:
 pnpm build
 ```
 
-The frontend-only build is written to `dist/`. The running app requires the Worker and a browser with WebAuthn, writable OPFS, and Web Locks support.
+The production build is written to `dist-worker/`. The running app requires the Worker and a browser with WebAuthn, writable OPFS, and Web Locks support.
 
 ## Cloudflare Workers
 
@@ -66,7 +66,7 @@ Settings → Data → Delete all chats clears all local conversations, original 
 | Command       | Description                  |
 | ------------- | ---------------------------- |
 | `pnpm dev`    | Build and preview the Worker |
-| `pnpm build`  | Build into `dist/`           |
+| `pnpm build`  | Build into `dist-worker/`    |
 | `pnpm type`   | Run TypeScript type checks   |
 | `pnpm lint`   | Lint with oxlint             |
 | `pnpm format` | Format with oxfmt            |
@@ -88,4 +88,4 @@ src/
 
 ## License
 
-DeepSleep is based on [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo) and licensed under the [MIT License](LICENSE). The build copies the license to `dist/LICENSE`; include it when distributing the app. Third-party dependencies are subject to their own licenses.
+DeepSleep is based on [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo) and licensed under the [MIT License](LICENSE). The build copies the license to `dist-worker/LICENSE`; include it when distributing the app. Third-party dependencies are subject to their own licenses.

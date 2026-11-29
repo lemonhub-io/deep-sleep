@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "pnpm dev:worker",
     "build": "rspack build -c rspack.config.ts",
-    "build:worker": "rspack build -c rspack.config.ts --output-path dist-worker",
+    "build:worker": "pnpm build",
     "dev:worker": "pnpm build:worker && wrangler dev",
     "deploy:worker": "pnpm build:worker && wrangler deploy",
     "type": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",

@@ -21,7 +21,7 @@ pnpm dev
 pnpm build
 ```
 
-前端产物位于 `dist/`。运行完整应用需启动 Worker，并使用支持 WebAuthn、OPFS 写入和 Web Locks 的浏览器。
+构建产物位于 `dist-worker/`。运行完整应用需启动 Worker，并使用支持 WebAuthn、OPFS 写入和 Web Locks 的浏览器。
 
 ## Cloudflare Workers
 
@@ -66,7 +66,7 @@ API Key、设置、会话和附件原件均保存在浏览器的源私有文件�
 | 命令          | 用途                |
 | ------------- | ------------------- |
 | `pnpm dev`    | 构建并预览 Worker   |
-| `pnpm build`  | 构建到 `dist/`      |
+| `pnpm build`  | 构建到 `dist-worker/` |
 | `pnpm type`   | TypeScript 类型检查 |
 | `pnpm lint`   | oxlint 检查         |
 | `pnpm format` | oxfmt 格式化        |
@@ -88,4 +88,4 @@ src/
 
 ## 许可证
 
-DeepSleep 基于 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)，采用 [MIT 许可证](LICENSE)。构建会将许可证复制到 `dist/LICENSE`，分发时请一并保留；第三方依赖遵循各自的许可证。
+DeepSleep 基于 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)，采用 [MIT 许可证](LICENSE)。构建会将许可证复制到 `dist-worker/LICENSE`，分发时请一并保留；第三方依赖遵循各自的许可证。

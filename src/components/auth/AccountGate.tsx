@@ -26,6 +26,7 @@ export const AccountGate = ({ children }: { children: ReactNode }) => {
           <BrandMark size={34} />
           <span>DeepSleep</span>
         </div>
+        <div className={styles.moon} aria-hidden="true" />
         <div className={styles.art} aria-hidden="true">
           <div className={styles.orbit} />
           <BrandMark size={164} className={styles.artMark} />

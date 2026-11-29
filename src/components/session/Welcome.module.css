@@ -26,7 +26,62 @@
 }
 
 /* 唯一的常驻动效：字标像熟睡一样缓慢起伏 */
+.markSlot {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.ornament {
+  position: absolute;
+  inset: -36px -48px -8px -28px;
+  pointer-events: none;
+}
+
+.moon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: #c5dff6;
+  -webkit-mask-image: radial-gradient(circle at 68% 36%, transparent 0 52%, #000 54%);
+  mask-image: radial-gradient(circle at 68% 36%, transparent 0 52%, #000 54%);
+
+  [data-ds-dark-theme] & {
+    background: #8eb8dc;
+  }
+}
+
+.star,
+.starFar {
+  position: absolute;
+  border-radius: 50%;
+  background: #9ec8ee;
+
+  [data-ds-dark-theme] & {
+    background: #7eafd4;
+  }
+}
+
+.star {
+  top: 8px;
+  left: 6px;
+  width: 5px;
+  height: 5px;
+}
+
+.starFar {
+  right: 18px;
+  bottom: 10px;
+  width: 3px;
+  height: 3px;
+  opacity: 0.75;
+}
+
 .mark {
+  position: relative;
   animation:
     markIn 640ms var(--ds-motion-spring) both,
     breathe 6.4s ease-in-out 900ms infinite;
@@ -102,6 +157,15 @@
     height: 56px;
   }
 
+  .ornament {
+    inset: -28px -36px -4px -20px;
+  }
+
+  .moon {
+    width: 64px;
+    height: 64px;
+  }
+
   .composer {
     flex-shrink: 0;
   }
@@ -116,6 +180,16 @@
   .mark {
     width: 40px;
     height: 40px;
+  }
+
+  .moon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .star,
+  .starFar {
+    display: none;
   }
 
   .greeting {

@@ -8,7 +8,10 @@ export const SupportPanel = () => {
   return (
     <section className={styles.panel} aria-label={t('supportTitle')}>
       <p className={styles.note}>{t('supportHint')}</p>
-      <img className={styles.qr} src={qr} alt={t('supportQr')} />
+      <div className={styles.stage}>
+        <img className={styles.qr} src={qr} alt={t('supportQr')} />
+        <p className={styles.amount}>{t('supportAmount')}</p>
+      </div>
     </section>
   )
 }

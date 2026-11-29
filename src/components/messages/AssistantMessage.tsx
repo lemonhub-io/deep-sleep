@@ -1,15 +1,16 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
 import { memo } from 'react'
-import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
+import { IconDataOutline16, IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply } from '../../services/chat/store.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
-import { openSettings } from '../settings/settingsDialogState.js'
+import { openReplyUsage, openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
 import { Button } from '../base/Button.js'
+import { BrandMark } from '../base/BrandMark.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
@@ -57,7 +58,11 @@ export const AssistantMessage = memo(function AssistantMessage({
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const summaryEntry = `${message.id}-summary`
   return (
-    <div className={styles.message}>
+    <div className={clsx(styles.message, isLast && styles.recent)}>
+      <div className={styles.sender}>
+        <BrandMark size={26} />
+        <span>{t('appName')}</span>
+      </div>
       {refused ? null : (
         <ReplyArea
           message={message}
@@ -156,6 +161,18 @@ export const AssistantMessage = memo(function AssistantMessage({
                 regenerateReply(sessionId, message.id)
               }}
             />
+            {message.usageTracked || message.usage ? (
+              <IconButton
+                icon={<IconDataOutline16 />}
+                tooltip={t('usageForReply')}
+                tooltipPlacement="bottom"
+                onClick={() => openReplyUsage({
+                  sessionId,
+                  messageId: message.id,
+                  previous: message.usageTracked ? undefined : message.usage,
+                })}
+              />
+            ) : null}
           </div>
           {isLast && canContinueReply(message) ? (
             <Button

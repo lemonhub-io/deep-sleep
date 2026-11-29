@@ -1,5 +1,7 @@
 import { translate, type TranslationMessage } from '../../i18n/index.js'
 import { resizeUploadImage } from '../../utils/resizeUploadImage.js'
+import { ACCOUNT_HEADER, SESSION_REQUIRED_HEADER } from '../accountContract.js'
+import { getAccount, refreshAccount } from '../auth.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
@@ -10,8 +12,8 @@ import type {
   MessageStreamEvent,
 } from './types.js'
 
-/** 构建期 API 地址，默认 https://api.deepseek.com；本地开发支持开发服务器代理 */
-export const API_ORIGIN = __API_ORIGIN__
+/** 同源 Worker 先校验 DeepSleep 账号，然后转发给 DeepSeek。 */
+export const API_ORIGIN = '/api'
 /** Anthropic 兼容接口的前缀 */
 const ANTHROPIC_BASE_URL = `${API_ORIGIN}/anthropic/v1`
 /** 引用 Files API 上传的图片、调用 Anthropic 兼容 Files API 时必须携带 */
@@ -68,14 +70,24 @@ const readErrorResponse = async (
 }
 
 export const request = async (url: string, init: RequestInit): Promise<Response> => {
+  const account = getAccount()
+  if (!account) {
+    throw new ApiError('http', { key: 'accountRequired' })
+  }
+  const headers = new Headers(init.headers)
+  headers.set(ACCOUNT_HEADER, account.id)
   let response: Response
   try {
-    response = await fetch(url, init)
+    response = await fetch(url, { ...init, headers })
   } catch (error) {
     if (init.signal?.aborted) {
       throw error
     }
     throw new ApiError('network', error instanceof Error ? error.message : String(error))
+  }
+  if (response.headers.has(SESSION_REQUIRED_HEADER)) {
+    void refreshAccount()
+    throw new ApiError('http', { key: 'accountRequired' })
   }
   if (!response.ok) {
     throw await readErrorResponse(response)

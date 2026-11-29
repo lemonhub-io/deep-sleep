@@ -1,0 +1,25 @@
+name = "deep-sleep"
+main = "worker/index.ts"
+compatibility_date = "2026-11-27"
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "chat.deepsleep.rest"
+custom_domain = true
+
+[vars]
+AUTH_ORIGIN = "https://chat.deepsleep.rest"
+
+[assets]
+directory = "./dist-worker"
+binding = "ASSETS"
+run_worker_first = ["/api", "/api/*"]
+
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "Accounts"
+
+[exports.Accounts]
+type = "durable-object"
+storage = "sqlite"

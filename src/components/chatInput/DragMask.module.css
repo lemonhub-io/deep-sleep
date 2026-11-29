@@ -7,12 +7,13 @@
   justify-content: center;
   cursor: copy;
   pointer-events: none;
-  background-color: rgba(255, 255, 255, 0.7);
+  background-color: rgba(255, 255, 255, 0.72);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
+  animation: var(--ds-motion-fade);
 
   [data-ds-dark-theme] & {
-    background-color: rgba(39, 39, 48, 0.7);
+    background-color: rgba(0, 0, 0, 0.72);
   }
 }
 
@@ -26,6 +27,7 @@
   padding: 0 40px;
   color: var(--dsw-alias-label-primary);
   text-align: center;
+  animation: var(--ds-motion-pop);
 }
 
 .title {

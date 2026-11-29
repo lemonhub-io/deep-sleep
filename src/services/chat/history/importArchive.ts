@@ -1,4 +1,4 @@
-import * as db from '../db.js'
+import type { HistoryWriter, StoredFile } from '../db.js'
 import type { Session } from '../types.js'
 import { BackupError, fail } from './errors.js'
 import type { SessionIndexEntry } from './format.js'
@@ -85,10 +85,11 @@ export const checkArchiveFormat = async (file: File): Promise<void> => {
 /**
  * 按会话读取 JSON 和对应文件，保留归档物理顺序的格式校验。
  * 也支持会话与图片交错排列、index 位于末尾的条目顺序。
- * 写入导入暂存存储；调用方负责先清空暂存，成功后替换正式数据，失败时清理暂存。
+ * 写入本次导入独立的 OPFS 目录，校验完成后由调用方提交。
  */
 export const importArchive = async (
   file: File,
+  staging: HistoryWriter,
   onProgress?: ImportProgressCallback
 ): Promise<void> => {
   if (!(await isZipFile(file))) {
@@ -113,7 +114,7 @@ export const importArchive = async (
       return
     }
     await flushImages()
-    await db.addStagingSessions(sessionBatch)
+    await staging.addSessions(sessionBatch)
     sessionBatch = []
     sessionBatchBytes = 0
     if (imported.size < totalSessions) {
@@ -123,13 +124,13 @@ export const importArchive = async (
 
   const maxImageBatchCount = 16
   const maxImageBatchBytes = 4 * 1024 * 1024
-  let imageBatch: db.StoredFile[] = []
+  let imageBatch: StoredFile[] = []
   let imageBatchBytes = 0
   const flushImages = async () => {
     if (!imageBatch.length) {
       return
     }
-    await db.saveStagingFiles(imageBatch)
+    await staging.saveFiles(imageBatch)
     imageBatch = []
     imageBatchBytes = 0
   }
@@ -251,7 +252,7 @@ export const importArchive = async (
     }
   }
   if (targetSessions.size > 0) {
-    await db.updateStagingFileTypes(stored, targetSessions)
+    await staging.updateFileTypes(stored, targetSessions)
   }
   if (totalSessions > 0) {
     onProgress?.(imported.size, totalSessions)

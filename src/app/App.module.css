@@ -20,7 +20,8 @@
   min-height: 0;
 }
 
-.saveError {
+.saveError,
+.appStatus {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -30,6 +31,19 @@
   color: var(--dsw-alias-label-primary);
   background-color: var(--dsw-alias-bg-base);
   font-size: 14px;
+}
+
+.appStatus {
+  gap: 4px 12px;
+  padding-block: 8px;
+  color: var(--dsw-alias-label-secondary);
+  background-color: var(--dsw-alias-interactive-bg-hover);
+  text-align: center;
+}
+
+.appStatus strong {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
 }
 
 .loadingView {

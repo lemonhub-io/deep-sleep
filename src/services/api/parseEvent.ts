@@ -1,7 +1,9 @@
 import type {
   ContentBlockDelta,
   MessageStreamEvent,
+  MessageUsage,
   OutputBlockStart,
+  StopReason,
   TextCitation,
 } from './types.js'
 
@@ -165,11 +167,35 @@ const readDelta = (value: unknown): ContentBlockDelta | null => {
   }
 }
 
-const isUsage = (value: unknown) =>
-  isRecord(value) &&
-  ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'].every(
-    (key) => typeof value[key] === 'number' && Number.isFinite(value[key])
-  )
+const isCount = (value: unknown): value is number => typeof value === 'number' && isIndex(value)
+
+const readUsage = (value: unknown): MessageUsage | undefined => {
+  if (!isRecord(value)) {
+    return undefined
+  }
+  const { input_tokens, cache_creation_input_tokens, cache_read_input_tokens, output_tokens } = value
+  if (
+    !isCount(input_tokens) || !isCount(cache_creation_input_tokens) ||
+    !isCount(cache_read_input_tokens) || !isCount(output_tokens)
+  ) {
+    return undefined
+  }
+  const usage: MessageUsage = { input_tokens, cache_creation_input_tokens, cache_read_input_tokens, output_tokens }
+  const output = value.output_tokens_details
+  if (isRecord(output) && isCount(output.thinking_tokens) && output.thinking_tokens <= output_tokens) {
+    usage.output_tokens_details = { thinking_tokens: output.thinking_tokens }
+  }
+  const tools = value.server_tool_use
+  if (isRecord(tools)) {
+    const { web_search_requests, web_fetch_requests, tool_search } = tools
+    usage.server_tool_use = {
+      web_search_requests: isCount(web_search_requests) ? web_search_requests : undefined,
+      web_fetch_requests: isCount(web_fetch_requests) ? web_fetch_requests : undefined,
+      tool_search: isCount(tool_search) ? tool_search : undefined,
+    }
+  }
+  return usage
+}
 
 /** 未识别或无法安全消费的事件静默丢弃，不影响后续有效内容与正常结束。 */
 export const readMessageEvent = (value: unknown): MessageStreamEvent | null => {
@@ -185,7 +211,7 @@ export const readMessageEvent = (value: unknown): MessageStreamEvent | null => {
         ...value,
         message: {
           ...value.message,
-          usage: isUsage(value.message.usage) ? value.message.usage : undefined,
+          usage: readUsage(value.message.usage),
         },
       } as MessageStreamEvent
     case 'content_block_start': {
@@ -205,23 +231,27 @@ export const readMessageEvent = (value: unknown): MessageStreamEvent | null => {
         return null
       }
       break
-    case 'message_delta':
-      if (
-        !isRecord(value.delta) ||
-        !['end_turn', 'max_tokens', 'tool_use', 'refusal'].includes(
-          value.delta.stop_reason as string
-        )
-      ) {
+    case 'message_delta': {
+      if (!isRecord(value.delta)) {
+        return null
+      }
+      const reason = value.delta.stop_reason as StopReason
+      const stopReason = ['end_turn', 'max_tokens', 'tool_use', 'refusal'].includes(reason)
+        ? reason : undefined
+      const usage = readUsage(value.usage)
+      if (!stopReason && !usage) {
         return null
       }
       return {
         ...value,
         delta: {
           ...value.delta,
+          stop_reason: stopReason,
           title: isOptionalString(value.delta.title) ? value.delta.title : undefined,
         },
-        usage: isUsage(value.usage) ? value.usage : undefined,
+        usage,
       } as MessageStreamEvent
+    }
     case 'message_stop':
       break
     default:

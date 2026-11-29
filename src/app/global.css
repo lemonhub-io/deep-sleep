@@ -43,6 +43,67 @@ body.change-theme *::after {
   transition: none !important;
 }
 
+@keyframes deepsleep-rise {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+
+@keyframes deepsleep-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes deepsleep-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes deepsleep-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+/* 状态切换后图标弹入，如复制成功的对勾 */
+@keyframes deepsleep-icon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+}
+
+.ds-icon-in {
+  display: flex;
+  animation: var(--ds-motion-icon-in);
+}
+
+::selection {
+  color: var(--ds-on-accent);
+  background-color: var(--ds-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    --ds-press-scale: 1;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @media not all and (min-width: 768px) {
   html,
   body,

@@ -8,12 +8,25 @@
   border-radius: 12px;
   font-size: 14px;
   line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-label-secondary);
   cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out,
+    box-shadow 220ms ease-out;
 
   &.active {
     background-color: var(--dsw-specific-sidebar-nav-item-active-accent);
-    color: var(--dsw-alias-brand-primary-invert);
+    box-shadow: 0 1px 3px #00000014;
+    color: var(--ds-accent);
+    font-weight: 600;
+    animation: settle 280ms var(--ds-motion-out);
+  }
+
+  @media (hover: hover) {
+    &:not(.active):hover {
+      color: var(--dsw-alias-label-primary);
+    }
   }
 
   @media (hover: hover) {
@@ -43,6 +56,14 @@
   display: none;
   flex-shrink: 0;
   margin-left: 4px;
+  animation: var(--ds-motion-fade);
+}
+
+@keyframes settle {
+  from {
+    transform: scale(0.97);
+    box-shadow: none;
+  }
 }
 
 .renameInput {

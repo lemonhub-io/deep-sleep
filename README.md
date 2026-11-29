@@ -1,23 +1,19 @@
-# chat-demo
+# DeepSleep
 
 English | [简体中文](README.zh-CN.md)
 
-A static chat demo powered by the DeepSeek API. No application backend is required: the browser connects directly to the configured API service.
-
-You can [try the app online](https://deepseek-ai.github.io/chat-demo/) or download the archive from [Releases](https://github.com/deepseek-ai/deepseek-chat-demo/releases), extract it, and double-click `index.html` to use it locally without installation or a build. Enter your API key in Settings before your first chat.
+A chat client powered by the DeepSeek API and Cloudflare Workers. A DeepSleep account is required. Enter your DeepSeek API key in Settings before your first chat.
 
 ## Getting started
 
-Install Node.js 22.12+ and pnpm, then run:
+Install Node.js 22.12+ and pnpm, then run these commands from the DeepSleep project directory.
 
 ```sh
-git clone https://github.com/deepseek-ai/chat-demo.git
-cd chat-demo
 pnpm install
 pnpm dev
 ```
 
-Open http://localhost:8090.
+Open `http://localhost:8787` for local WebAuthn.
 
 To build the static site:
 
@@ -25,7 +21,17 @@ To build the static site:
 pnpm build
 ```
 
-The output is written to `dist/`. Deploy it to a static web server or open `dist/index.html` directly. Opening the file directly requires browser support for storage on `file://` pages and an API service that permits their cross-origin requests.
+The frontend-only build is written to `dist/`. The running app requires the Worker and a browser with WebAuthn, writable OPFS, and Web Locks support.
+
+## Cloudflare Workers
+
+With dependencies installed, run `pnpm dev:worker` to build and preview DeepSleep locally. Run `pnpm deploy:worker` to build and deploy to your Cloudflare account. For [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), use `pnpm deploy:worker` as the deploy command.
+
+The Worker serves `dist-worker/`, verifies the DeepSleep session, and forwards authenticated chat, file, and speech calls to DeepSeek. Users enter their own DeepSeek API key in Settings. Wrangler provisions the SQLite-backed account Durable Object on deploy. If the deployment has multiple hostnames, set `AUTH_ORIGIN` in the Worker to the canonical HTTPS origin. Passkeys and account namespaces are tied to the origin.
+
+## Accounts
+
+Register with an account name and a password of 15 to 128 characters, then create a passkey to complete registration. Sign in with the passkey without entering the password. In Settings → Account, users can enable or disable password sign-in after verifying their passkey. Disabling password sign-in revokes other password-authenticated sessions.
 
 ## Features
 
@@ -35,9 +41,21 @@ The output is written to `dist/`. Deploy it to a static web server or open `dist
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
 
+## Install and use offline
+
+Open a production build over HTTPS or localhost. On supported browsers, choose Install DeepSleep in General settings or use the browser's install menu. On iOS, use Share → Add to Home Screen. Safari on macOS offers File → Add to Dock. [Browser installation support](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
+
+The service worker caches app assets. Opening a new app window requires an online session check. An open, signed-in window can read locally saved chats and attachments and edit drafts offline. Sending messages, uploading files, and using speech features require a connection. When a new version is ready, choose Reload to update after finishing active work and sending or clearing drafts.
+
 ## Data and storage
 
-Your API key and settings are stored in the browser's localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content to the configured API service.
+DeepSleep stores API keys, settings, conversations, and original attachments in the browser's Origin Private File System (OPFS), scoped to the signed-in account, browser profile, and site origin. Accounts start with their own empty OPFS storage. Chat history can be imported from a previously exported ZIP.
+
+### Token usage
+
+Settings → Token usage shows input, output, thinking, cache, and tool counters by day, model, chat, and request. The usage button on each reply shows its attempts and continuations. Download the current selection as CSV. Totals use final Messages API reports, with initial-only and unreported usage shown separately. [DeepSeek streaming usage](https://api-docs.deepseek.com/guides/anthropic_api/#streaming-and-token-usage)
+
+The local usage history starts when this feature is enabled and can be cleared independently of chats. Older replies can show their last saved usage when available. Usage history stays on this device and is separate from chat ZIP archives.
 
 History import and export in Settings use ZIP archives. After confirmation and successful validation, importing replaces all local conversations and attachments. Exports include conversations and locally available original images, but exclude API keys, settings, and original non-image attachments. See the [history import/export documentation (Chinese)](src/services/chat/history/README.md) for the archive format and preservation details.
 
@@ -47,13 +65,11 @@ Settings → Data → Delete all chats clears all local conversations, original 
 
 | Command       | Description                  |
 | ------------- | ---------------------------- |
-| `pnpm dev`    | Start the development server |
+| `pnpm dev`    | Build and preview the Worker |
 | `pnpm build`  | Build into `dist/`           |
 | `pnpm type`   | Run TypeScript type checks   |
 | `pnpm lint`   | Lint with oxlint             |
 | `pnpm format` | Format with oxfmt            |
-
-[rspack.config.ts](rspack.config.ts) uses `https://api.deepseek.com` by default. Use `createConfig({ apiOrigin, devServer })` to customize the API origin and development server proxy.
 
 Chat uses `deepseek-flash` by default through Anthropic-compatible Messages / Files APIs. Speech features use ASR / TTS endpoints. Requests include extensions for search, link reading, titles, and `latest_reminder`, so the configured service must support the corresponding capabilities. Supported attachment formats are determined by server-side validation.
 
@@ -72,4 +88,4 @@ src/
 
 ## License
 
-[MIT](LICENSE). The build copies the license to `dist/LICENSE`; include it when distributing the app. Third-party dependencies are subject to their own licenses.
+DeepSleep is based on [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo) and licensed under the [MIT License](LICENSE). The build copies the license to `dist/LICENSE`; include it when distributing the app. Third-party dependencies are subject to their own licenses.

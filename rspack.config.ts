@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from '@rspack/cli'
-import { rspack, type Configuration } from '@rspack/core'
+import { rspack, type Compiler, type Configuration } from '@rspack/core'
 
 const dev = process.env.NODE_ENV !== 'production'
 const targets = ['chrome >= 105', 'edge >= 105', 'safari >= 16', 'firefox >= 110']
@@ -11,21 +12,53 @@ const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8')
 ) as { version: string }
 
+const icons = ['favicon.ico', 'apple-touch-icon.png', 'pwa-192.png', 'pwa-512.png']
+const shellAssets = new Set(['index.html', 'manifest.webmanifest', ...icons])
+const workerSourcePath = path.resolve(root, 'src/pwa/sw.js')
+
+const pwaPlugin = {
+  apply(compiler: Compiler) {
+    compiler.hooks.thisCompilation.tap('DeepSleepPwa', (compilation) => {
+      compilation.fileDependencies.add(workerSourcePath)
+      compilation.hooks.processAssets.tap(
+        { name: 'DeepSleepPwa', stage: rspack.Compilation.PROCESS_ASSETS_STAGE_REPORT },
+        () => {
+          const source = readFileSync(workerSourcePath, 'utf8')
+          const assets = compilation
+            .getAssets()
+            .filter(({ name }) => shellAssets.has(name) || name.startsWith('static/'))
+            .sort((a, b) => a.name.localeCompare(b.name))
+          const hash = createHash('sha256').update(source)
+          for (const asset of assets) {
+            hash.update(asset.name).update(asset.source.buffer())
+          }
+          const revision = hash.digest('hex').slice(0, 16)
+          const files = assets.map(({ name }) => (name === 'index.html' ? './' : `./${name}`))
+          compilation.emitAsset(
+            'sw.js',
+            new rspack.sources.RawSource(
+              `const revision = ${JSON.stringify(revision)}\n` +
+                `const files = ${JSON.stringify(files)}\n${source}`
+            )
+          )
+        }
+      )
+    })
+  },
+}
+
 const cssLoader = {
   loader: 'builtin:lightningcss-loader',
   options: { targets },
 }
 
 type ConfigOptions = {
-  /** 公开 API 的地址，注入为 __API_ORIGIN__ */
-  apiOrigin?: string
   /** 开发服务器配置，支持本地接口代理 */
   devServer?: Configuration['devServer']
 }
 
-/** 创建构建配置，支持自定义 API 地址和开发服务器选项 */
+/** 创建前端构建配置 */
 export const createConfig = ({
-  apiOrigin = 'https://api.deepseek.com',
   devServer,
 }: ConfigOptions = {}): Configuration => ({
   mode: dev ? 'development' : 'production',
@@ -80,10 +113,23 @@ export const createConfig = ({
       scriptLoading: 'defer',
       meta: { 'application-version': version },
     }),
-    new rspack.DefinePlugin({ __API_ORIGIN__: JSON.stringify(apiOrigin) }),
     new rspack.CopyRspackPlugin({
-      patterns: [{ from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' }],
+      patterns: [
+        { from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' },
+        { from: path.resolve(root, 'worker/asset-headers'), to: '_headers', toType: 'file' },
+        ...icons.map((name) => ({
+          from: path.resolve(root, 'src/assets', name),
+          to: name,
+          toType: 'file' as const,
+        })),
+        {
+          from: path.resolve(root, 'src/pwa/manifest.webmanifest'),
+          to: 'manifest.webmanifest',
+          toType: 'file',
+        },
+      ],
     }),
+    ...(dev ? [] : [pwaPlugin]),
   ],
   performance: { hints: false },
   devServer: { port: 8090, ...devServer },

@@ -17,10 +17,12 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 4px;
+  gap: 5px;
   width: 172px;
-  margin: 6px 12px 0 -12px;
-  padding-top: 4px;
+  margin: 8px 14px 0 -6px;
+  padding: 6px 0;
+  border-radius: 15px;
+  background: var(--ds-inset);
 }
 
 .navItem {
@@ -43,15 +45,21 @@
   cursor: pointer;
   user-select: none;
   outline: none;
-  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+  transition: var(--ds-hover-transition);
 
   svg {
     flex-shrink: 0;
   }
 
-  &:hover,
-  &.navItemActive {
+  &:hover {
     background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &.navItemActive {
+    color: var(--ds-accent);
+    background-color: var(--ds-raised);
+    box-shadow: 0 1px 3px #00000014;
+    font-weight: 620;
   }
 
   &:focus-visible {
@@ -165,6 +173,7 @@
     height: 100%;
     border-radius: inherit;
     background: var(--dsw-alias-brand-primary);
+    transition: width 360ms var(--ds-motion-out);
   }
 }
 
@@ -228,10 +237,10 @@
   min-width: 128px;
   height: 82px;
   padding: 21px 32px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
-  background-color: transparent;
-  color: var(--dsw-alias-label-primary);
+  border: 0;
+  border-radius: 14px;
+  background-color: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 14px;
   line-height: 22px;
@@ -240,11 +249,24 @@
   cursor: pointer;
   user-select: none;
   outline: none;
-  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+  transition: var(--ds-hover-transition);
 
-  &:hover,
+  &:hover {
+    background-color: var(--dsw-alias-interactive-bg-active);
+    color: var(--dsw-alias-label-primary);
+  }
+
+  &:active {
+    transform: scale(var(--ds-press-scale, 0.97));
+  }
+
   &.themeOptionSelected {
-    background-color: var(--dsw-specific-selector);
+    background-color: var(--ds-accent);
+    color: var(--ds-on-accent);
+  }
+
+  &.themeOptionSelected svg {
+    animation: var(--ds-motion-icon-in);
   }
 
   &:focus-visible {
@@ -339,6 +361,7 @@
   background: none;
   color: var(--dsw-alias-brand-text);
   font: inherit;
+  font-weight: 600;
   line-height: 22px;
   cursor: pointer;
 
@@ -366,7 +389,7 @@
     flex-direction: row;
     width: auto;
     margin: 6px -4px;
-    padding: 4px 0;
+    padding: 6px 0;
     overflow-x: auto;
   }
 
@@ -454,7 +477,7 @@
   border: none;
   border-radius: 100px;
   background-color: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-static-neutral-bluish-00);
+  color: var(--ds-on-accent);
   font: inherit;
   font-size: 17px;
   line-height: 24px;

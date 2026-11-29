@@ -8,6 +8,7 @@ import {
   IconLightOutline16,
   IconLoadingOutline16,
   IconSettingsOutline16,
+  IconThinkOutline16,
   IconUploadOutline14,
 } from '../base/icons.js'
 import {
@@ -18,6 +19,8 @@ import {
 } from '../../services/chat/backup.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { useChatStore } from '../../services/chat/store.js'
+import { AccountError, logout, setPasswordLogin, useAccount } from '../../services/auth.js'
+import { installApp, usePwa } from '../../pwa/pwa.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
@@ -35,6 +38,7 @@ import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
+import { UsagePanel } from './UsagePanel.js'
 import styles from './Settings.module.css'
 
 /**
@@ -54,6 +58,8 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     icon: <IconSettingsOutline16 />,
   },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
+  { value: 'usage', label: 'usageTitle', icon: <IconThinkOutline16 /> },
+  { value: 'account', label: 'authAccountSettings', icon: <IconSettingsOutline16 /> },
 ]
 
 const SettingsContent = ({
@@ -106,7 +112,12 @@ const SettingsContent = ({
               <LocaleSetting />
               <TtsVoiceSetting />
               <LocationSetting />
+              <AppInstallSetting />
             </>
+          ) : section === 'usage' ? (
+            <UsagePanel />
+          ) : section === 'account' ? (
+            <AccountSettings />
           ) : (
             <>
               <ApiKeyField editor={apiKeyEditor} />
@@ -134,6 +145,56 @@ const SettingsContent = ({
       </Modal>
       {historyImport.file ? <ImportConfirm historyImport={historyImport} /> : null}
       {historyDelete.opened ? <DeleteAllConfirm historyDelete={historyDelete} /> : null}
+    </>
+  )
+}
+
+const AccountSettings = () => {
+  const t = useTranslate()
+  const account = useAccount((state) => state.account)
+  const [busy, setBusy] = useState(false)
+  if (!account) {
+    return null
+  }
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true)
+    try {
+      await action()
+    } catch (error) {
+      showToast({ key: error instanceof AccountError ? error.code : 'authUnavailable', type: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <SettingCell
+        label={t('authUsername')}
+        description={account.username}
+        status={null}
+        action={
+          <Button variant="outlined" size="m" disabled={busy} onClick={() => void run(logout)}>
+            {t('authSignOut')}
+          </Button>
+        }
+      />
+      <SettingCell
+        label={t('authPasswordPolicy')}
+        description={t(account.passwordLoginEnabled ? 'authPasswordEnabled' : 'authPasswordDisabled')}
+        status={null}
+        action={
+          <Button
+            variant="outlined"
+            size="m"
+            disabled={busy}
+            onClick={() => void run(() => setPasswordLogin(!account.passwordLoginEnabled))}
+          >
+            {t(account.passwordLoginEnabled ? 'authDisablePassword' : 'authEnablePassword')}
+          </Button>
+        }
+      />
     </>
   )
 }
@@ -273,6 +334,23 @@ const LocationSetting = () => {
       }
     />
   )
+}
+
+const AppInstallSetting = () => {
+  const t = useTranslate()
+  const install = usePwa((state) => state.install)
+  return install ? (
+    <SettingCell
+      label={t('pwaInstall')}
+      description={install === 'ios' ? t('pwaInstallIos') : undefined}
+      status={null}
+      action={install === 'prompt' ? (
+        <Button variant="outlined" size="m" className={styles.cellButton} onClick={installApp}>
+          {t('pwaInstallAction')}
+        </Button>
+      ) : null}
+    />
+  ) : null
 }
 
 const LocaleSetting = () => {

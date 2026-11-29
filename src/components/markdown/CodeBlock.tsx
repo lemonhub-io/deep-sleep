@@ -62,7 +62,13 @@ const CodeInfoRow = ({
           setTimeout(() => setCopied(false), 1500)
         }}
       >
-        {copied ? <IconCheckOutline16 /> : <IconCopyOutline16 />}
+        {copied ? (
+          <span className="ds-icon-in">
+            <IconCheckOutline16 />
+          </span>
+        ) : (
+          <IconCopyOutline16 />
+        )}
         <span>{t(copied ? 'copied' : 'copy')}</span>
       </button>
     </div>

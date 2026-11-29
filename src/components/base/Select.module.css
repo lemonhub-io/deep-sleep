@@ -56,7 +56,12 @@
   display: flex;
   color: var(--dsw-alias-label-secondary);
   transform: translateY(-50%);
+  transition: transform 260ms var(--ds-motion-out);
   pointer-events: none;
+}
+
+.open .arrow {
+  transform: translateY(-50%) rotate(180deg);
 }
 
 .menu {
@@ -69,12 +74,9 @@
   overscroll-behavior: contain;
   padding: 4px;
   border-radius: 12px;
-  border: 1px solid var(--dsw-alias-border-inverted);
   background: var(--dsw-specific-menu);
-  box-shadow:
-    0 0 1px 0 rgba(0, 0, 0, 0.2),
-    0 0 4px 0 rgba(0, 0, 0, 0.02),
-    0 12px 32px 0 rgba(0, 0, 0, 0.08);
+  box-shadow: var(--ds-float-shadow);
+  animation: var(--ds-motion-drop);
 }
 
 .option {

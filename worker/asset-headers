@@ -1,0 +1,4 @@
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Permissions-Policy: publickey-credentials-create=(self), publickey-credentials-get=(self)

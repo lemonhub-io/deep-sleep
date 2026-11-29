@@ -1,9 +1,12 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslate } from '../i18n/index.js'
-import { useSettings } from '../services/settings.js'
+import { hasPendingSettingsWrites, initSettings, useSettings } from '../services/settings.js'
+import { reportStorageError } from '../services/opfs.js'
+import { hasPendingUsageWrites } from '../services/usage.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
 import {
   bindChatPersistence,
+  hasPendingChatWork,
   initChat,
   retrySaveSessions,
   selectSession,
@@ -24,7 +27,50 @@ import { stopReadAloud } from '../services/speech/readAloud.js'
 import { CollapsedSider } from '../components/sider/CollapsedSider.js'
 import { closeMobileSider } from '../components/sider/mobileSiderState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
+import { useDrafts } from '../services/chat/drafts.js'
+import { applyAppUpdate, usePwa } from '../pwa/pwa.js'
 import styles from './App.module.css'
+
+const canReload = () =>
+  !hasPendingSettingsWrites() && !hasPendingUsageWrites() && !hasPendingChatWork() &&
+  useDrafts.getState().drafts.size === 0
+
+const AppStatus = () => {
+  const t = useTranslate()
+  const online = usePwa((state) => state.online)
+  const update = usePwa((state) => state.update)
+  return (
+    <>
+      {!online ? (
+        <div className={styles.appStatus} role="status">
+          <strong>{t('pwaOffline')}</strong>
+          <span>{t('pwaOfflineDescription')}</span>
+        </div>
+      ) : null}
+      {update ? (
+        <div className={styles.appStatus}>
+          <span role="status">
+            {t(update === 'applying' ? 'pwaUpdating' : 'pwaUpdateAvailable')}
+          </span>
+          <Button
+            variant="outlined"
+            size="s"
+            disabled={update === 'applying'}
+            onClick={() => {
+              if (canReload()) {
+                applyAppUpdate(canReload)
+              } else {
+                showToast({ key: 'pwaUpdateBusy' })
+              }
+            }}
+          >
+            {t('pwaUpdate')}
+          </Button>
+        </div>
+      ) : null}
+    </>
+  )
+}
 
 export const App = () => {
   const t = useTranslate()
@@ -49,6 +95,15 @@ export const App = () => {
     state.activeId === null ? false : Object.hasOwn(state.streaming, state.activeId)
   )
   const activeId = useChatStore((state) => state.activeId)
+  const [settingsStatus, setSettingsStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const settingsReady = settingsStatus === 'ready'
+  const loadingError = settingsStatus === 'error'
+    ? 'storageOpenFailed'
+    : !ready && initError
+      ? 'sessionListLoadFailed'
+      : sessionLoadError
+        ? 'sessionLoadFailed'
+        : null
 
   usePreventPageScroll(isMobile)
 
@@ -67,17 +122,30 @@ export const App = () => {
   // 移动端选中会话、切换布局后收起抽屉
   useEffect(closeMobileSider, [activeId, isMobile])
 
-  useEffect(() => {
-    void initChat()
+  const initialize = useCallback(async () => {
+    setSettingsStatus('loading')
+    try {
+      await initSettings()
+    } catch (error) {
+      reportStorageError('open OPFS settings')(error)
+      setSettingsStatus('error')
+      return
+    }
+    setSettingsStatus('ready')
+    await initChat()
     // 首次打开先在设置里输入 API Key
-    ensureApiKey()
+    if (navigator.onLine && useChatStore.getState().ready) {
+      ensureApiKey()
+    }
   }, [])
+  useEffect(() => { void initialize() }, [initialize])
 
   return (
     <>
       <div ref={frameRef} className={styles.frame}>
-        {isMobile ? <MobileSider /> : siderCollapsed ? null : <Sider />}
+        {settingsReady ? (isMobile ? <MobileSider /> : siderCollapsed ? null : <Sider />) : null}
         <main className={styles.main}>
+          <AppStatus />
           {saveError ? (
             <div className={styles.saveError} role="alert">
               <span>{t('sessionSaveFailed')}</span>
@@ -92,23 +160,19 @@ export const App = () => {
             </div>
           ) : null}
           <div className={styles.content}>
-            {siderCollapsed ? <CollapsedSider /> : null}
-            {!ready || (activeId !== null && !session) ? (
+            {settingsReady && siderCollapsed ? <CollapsedSider /> : null}
+            {!settingsReady || !ready || (activeId !== null && !session) ? (
               <div className={styles.loadingView}>
-                {isMobile ? <MobileHeader /> : null}
+                {settingsReady && isMobile ? <MobileHeader /> : null}
                 <div className={styles.loadingState} role="status" aria-live="polite">
-                  <span>
-                    {(!ready ? initError : sessionLoadError)
-                      ? t(!ready ? 'sessionListLoadFailed' : 'sessionLoadFailed')
-                      : t('sessionLoading')}
-                  </span>
-                  {(!ready ? initError : sessionLoadError) ? (
+                  <span>{t(loadingError ?? 'sessionLoading')}</span>
+                  {loadingError ? (
                     <Button
                       variant="outlined"
                       size="m"
                       onClick={() => {
                         if (!ready) {
-                          void initChat()
+                          void initialize()
                         } else if (activeId !== null) {
                           selectSession(activeId)
                         }

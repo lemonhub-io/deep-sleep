@@ -1,5 +1,6 @@
 .message {
   position: relative;
+  margin-bottom: 15px;
 
   &:hover .actions,
   &:focus-within .actions {
@@ -9,6 +10,20 @@
   :global(.ds-assistant-message-main-content) {
     padding-bottom: 6px;
   }
+}
+
+.recent {
+  animation: var(--ds-motion-fade);
+}
+
+.sender {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .waiting {
@@ -22,27 +37,29 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--dsw-alias-label-dimmed);
-  animation: fading 0.9s linear infinite;
+  background-color: var(--ds-accent);
+  animation: wave 1.2s var(--ds-ease-in-out) infinite;
 
   &:nth-child(2) {
-    animation-delay: 0.1s;
+    animation-delay: 0.14s;
   }
 
   &:nth-child(3) {
-    animation-delay: 0.2s;
+    animation-delay: 0.28s;
   }
 }
 
-@keyframes fading {
+@keyframes wave {
   0%,
+  60%,
   100% {
-    opacity: 0.3;
+    opacity: 0.25;
+    transform: translateY(0);
   }
 
-  33%,
-  66% {
+  30% {
     opacity: 1;
+    transform: translateY(-5px);
   }
 }
 
@@ -72,12 +89,15 @@
   border: none;
   background: none;
   font: inherit;
-  color: var(--dsw-alias-brand-text);
-  text-decoration: none;
+  color: var(--dsw-alias-label-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--dsw-alias-label-caption);
+  text-underline-offset: 3px;
   cursor: pointer;
+  transition: text-decoration-color 160ms ease-out;
 
   &:hover {
-    text-decoration: underline;
+    text-decoration-color: currentColor;
   }
 }
 
@@ -121,7 +141,7 @@
   font: var(--dsw-font-markdown-small);
   cursor: pointer;
   user-select: none;
-  transition: background-color 0.3s;
+  transition: var(--ds-hover-transition);
 
   > span:first-child {
     margin-left: 0;

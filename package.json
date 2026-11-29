@@ -1,18 +1,24 @@
 {
-  "name": "chat-demo",
+  "name": "deep-sleep",
   "version": "0.1.4",
-  "description": "基于 DeepSeek API 的静态聊天示例。",
+  "description": "DeepSleep 是基于 DeepSeek API 的静态聊天客户端",
   "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "rspack serve -c rspack.config.ts",
-    "build": "rm -rf dist && NODE_ENV=production rspack build -c rspack.config.ts",
-    "type": "tsc -p tsconfig.json",
-    "lint": "oxlint src rspack.config.ts",
+    "dev": "pnpm dev:worker",
+    "build": "rspack build -c rspack.config.ts",
+    "build:worker": "rspack build -c rspack.config.ts --output-path dist-worker",
+    "dev:worker": "pnpm build:worker && wrangler dev",
+    "deploy:worker": "pnpm build:worker && wrangler deploy",
+    "type": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
+    "lint": "oxlint src worker rspack.config.ts",
     "format": "oxfmt --write ."
   },
   "dependencies": {
+    "@noble/hashes": "2.4.0",
+    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/server": "14.1.0",
     "@types/katex": "^0.16.5",
     "@types/mdast": "~4.0.3",
     "@types/prismjs": "^1.26.1",
@@ -20,7 +26,6 @@
     "@types/react-dom": "~18.3.0",
     "clsx": "2.1.1",
     "fflate": "0.8.3",
-    "idb": "8.0.3",
     "katex": "0.16.22",
     "mdast-util-find-and-replace": "3.0.2",
     "mdast-util-from-markdown": "2.0.3",
@@ -35,6 +40,7 @@
     "zustand": "4.4.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261127.1",
     "@rspack/cli": "2.0.2",
     "@rspack/core": "2.0.2",
     "@rspack/dev-server": "2.0.1",
@@ -42,6 +48,7 @@
     "@types/node": "~20.9.2",
     "oxfmt": "0.48.0",
     "oxlint": "1.63.0",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "wrangler": "4.169.0"
   }
 }

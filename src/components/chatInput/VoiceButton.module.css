@@ -30,7 +30,7 @@
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
   outline: none;
-  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+  transition: var(--ds-hover-transition);
 
   &:active:not(.recording):not(.disabled) {
     background-color: var(--dsw-alias-interactive-bg-hover);
@@ -91,7 +91,7 @@
 .glyph {
   position: relative;
   display: flex;
-  color: var(--dsw-static-neutral-bluish-00);
+  color: var(--ds-on-accent);
   animation: fadeIn 0.1s ease-out 0.26s both;
 }
 

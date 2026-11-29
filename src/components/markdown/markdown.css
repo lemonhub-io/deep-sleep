@@ -76,9 +76,14 @@
 
 .ds-markdown a:not(.ds-a) {
   color: var(--dsw-alias-brand-text);
-  transition: box-shadow var(--ds-transition-duration) var(--ds-ease-in-out);
+  transition:
+    box-shadow var(--ds-transition-duration) var(--ds-ease-in-out),
+    text-decoration-color 160ms ease-out;
   position: relative;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--dsw-alias-label-caption);
+  text-underline-offset: 3px;
   border-left: 3px solid rgba(255 255 255 / 0);
   border-right: 3px solid rgba(255 255 255 / 0);
   border-top: 2px solid rgba(255 255 255 / 0);
@@ -88,7 +93,7 @@
   &:hover,
   :focus {
     outline: none;
-    text-decoration: underline var(--dsw-alias-brand-text);
+    text-decoration-color: var(--dsw-alias-brand-text);
   }
 }
 

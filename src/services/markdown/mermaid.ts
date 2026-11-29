@@ -34,7 +34,7 @@ export const renderMermaid = (
     }
 
     mermaid.initialize({
-      theme: dark ? 'dark' : 'default',
+      theme: dark ? 'dark' : 'neutral',
       securityLevel: 'strict',
       startOnLoad: false,
       suppressErrorRendering: true,

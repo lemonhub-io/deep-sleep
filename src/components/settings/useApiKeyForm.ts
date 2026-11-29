@@ -9,23 +9,25 @@ export const useApiKeyForm = (onSaved?: () => void) => {
   const t = useTranslate()
   const [value, setValue] = useState('')
   const [verifying, setVerifying] = useState(false)
-  const [failure, setFailure] = useState<{ cause: unknown } | null>(null)
+  const [failure, setFailure] = useState<{ cause: unknown; verified: boolean } | null>(null)
   const cause = failure?.cause
   const error =
     failure === null
       ? null
-      : classifyApiError(cause) === 'unauthorized'
-        ? t('apiKeyInvalid')
-        : classifyApiError(cause) === 'network'
-          ? t('commonNetworkErrorToast')
-          : t('apiKeyVerificationFailed', {
-              message:
-                cause instanceof ApiError && cause.localMessage
-                  ? t(cause.localMessage.key, cause.localMessage.params)
-                  : cause instanceof Error
-                    ? cause.message
-                    : String(cause),
-            })
+      : failure.verified
+        ? t('settingsSaveFailed')
+        : classifyApiError(cause) === 'unauthorized'
+          ? t('apiKeyInvalid')
+          : classifyApiError(cause) === 'network'
+            ? t('commonNetworkErrorToast')
+            : t('apiKeyVerificationFailed', {
+                message:
+                  cause instanceof ApiError && cause.localMessage
+                    ? t(cause.localMessage.key, cause.localMessage.params)
+                    : cause instanceof Error
+                      ? cause.message
+                      : String(cause),
+              })
 
   const submit = async () => {
     const apiKey = value.trim()
@@ -34,13 +36,15 @@ export const useApiKeyForm = (onSaved?: () => void) => {
     }
     setVerifying(true)
     setFailure(null)
+    let verified = false
     try {
       await verifyApiKey(apiKey)
-      setApiKey(apiKey)
+      verified = true
+      await setApiKey(apiKey)
       setValue('')
       onSaved?.()
     } catch (e) {
-      setFailure({ cause: e })
+      setFailure({ cause: e, verified })
     } finally {
       setVerifying(false)
     }

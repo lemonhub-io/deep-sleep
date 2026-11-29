@@ -12,6 +12,7 @@ import {
   useUploads,
 } from '../attachments.js'
 import { useSettings } from '../settings.js'
+import { captureUsage, recordUsage, type UsageAction, type UsageRecord, type UsageStatus } from '../usage.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
 import {
@@ -42,7 +43,7 @@ import {
 /** deepseek-flash 同时支持深度思考与图片输入 */
 const MODEL: ChatModel = 'deepseek-flash'
 /** 所有生成请求统一携带的助手身份说明 */
-const SYSTEM_PROMPT = '该助手为DeepSeek，由深度求索公司创造。'
+const SYSTEM_PROMPT = '你是 DeepSleep，一个基于 DeepSeek API 的聊天助手。'
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
 /** 安全审核固定开启，所有请求都走扩展模式 */
@@ -123,6 +124,16 @@ let accessSequence = 0
 let historyEpoch = 0
 let initTask: Promise<void> | undefined
 const sessionLoads = new Map<string, { promise: Promise<void> }>()
+
+export const hasPendingChatWork = () => {
+  const { importingHistory, streaming } = get()
+  return (
+    importingHistory ||
+    unsavedSessions.size > 0 ||
+    deletionTasks.size > 0 ||
+    Object.keys(streaming).length > 0
+  )
+}
 
 const touchSession = (id: string) => sessionAccess.set(id, ++accessSequence)
 
@@ -396,7 +407,7 @@ const waitForIdle = (sessionId?: string) =>
  * 替换历史对话：先写入暂存，成功后原子替换旧记录；写入为空即删除全部会话与附件。
  * 期间停止生成并禁止修改会话；失败时清除暂存，保留原有记录。
  */
-export const replaceHistory = async (write: () => Promise<void>): Promise<number> => {
+export const replaceHistory = async (write: (staging: db.HistoryWriter) => Promise<void>): Promise<number> => {
   if (get().importingHistory) {
     throw new Error('History replacement is already in progress')
   }
@@ -411,15 +422,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     initTask = undefined
     sessionLoads.clear()
     await waitForIdle()
-    await db.clearStaging()
-    let summaries: SessionSummary[]
-    try {
-      await write()
-      summaries = await db.commitStaging()
-    } catch (error) {
-      await db.clearStaging().catch(db.reportStorageError('clear unfinished history replacement'))
-      throw error
-    }
+    const summaries = await db.replaceHistory(write)
     sessionAccess.clear()
     unsavedSessions.clear()
     pendingFiles.clear()
@@ -620,7 +623,7 @@ export const sendMessage = (targetSessionId: string | null) => {
   }
   persist(sessionId)
   clearSentDraft(targetSessionId)
-  void streamReply(sessionId, reply, { history, question })
+  void streamReply(sessionId, reply, { history, question }, 'send')
   return true
 }
 
@@ -647,7 +650,7 @@ export const regenerateReply = (sessionId: string, messageId?: string) => {
     updatedAt: Date.now(),
   }))
   persist(sessionId)
-  void streamReply(sessionId, reply, { history, question })
+  void streamReply(sessionId, reply, { history, question }, 'regenerate')
 }
 
 /** 编辑提问后新增同父版本，保留原文件；旧问题的所有回答与后续对话仍可切回。 */
@@ -679,7 +682,7 @@ export const editMessage = (sessionId: string, messageId: string, content: strin
     updatedAt: Date.now(),
   }))
   persist(sessionId)
-  void streamReply(sessionId, reply, { history: path.slice(0, index), question })
+  void streamReply(sessionId, reply, { history: path.slice(0, index), question }, 'edit')
   return true
 }
 
@@ -729,7 +732,7 @@ export const continueReply = (sessionId: string, messageId: string) => {
   updateReply(sessionId, reply)
   updateSession(sessionId, (s) => ({ ...s, updatedAt: Date.now() }))
   persist(sessionId)
-  void streamReply(sessionId, reply, { history: path.slice(0, -2), question, prefix: previous })
+  void streamReply(sessionId, reply, { history: path.slice(0, -2), question, prefix: previous }, 'continue')
 }
 
 /** 附件补传失败后重试：保留原回答位置，重新补传并请求 */
@@ -755,7 +758,7 @@ export const retryUpload = (sessionId: string, messageId: string) => {
   const reply: AssistantMessage = { ...previous, status: 'pending', error: undefined }
   updateReply(sessionId, reply)
   persist(sessionId)
-  void streamReply(sessionId, reply, { history: path.slice(0, index - 1), question })
+  void streamReply(sessionId, reply, { history: path.slice(0, index - 1), question }, 'retry')
 }
 
 type Request = { history: Message[]; question: UserMessage; prefix?: AssistantMessage }
@@ -984,7 +987,12 @@ const waitForRetry = (attempt: number, signal: AbortSignal) =>
  * 补传失败时回复记为 upload 错误，可重试。
  * 服务端判定 file_id 失效时重新补传后重发，退避重试且次数有上限，超过则按原始报错收尾。
  */
-const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
+const streamReply = async (
+  sessionId: string,
+  initial: AssistantMessage,
+  request: Request,
+  action: UsageAction
+) => {
   const controller = new AbortController()
   if (!getSession(sessionId)?.title) {
     titleRequests.add(controller)
@@ -1004,6 +1012,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
       /** 附件补齐前出错属于上传失败，请求还没有发出 */
       let preparing = true
       let receivedContent = false
+      let usageRecord: UsageRecord | undefined
+      let outcome: UsageStatus = 'failed'
       try {
         const prepared = await prepareFiles(sessionId, request, controller.signal)
         preparing = false
@@ -1012,6 +1022,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           ? prepared.prefix.latestReminder
           : createLatestReminder(useSettings.getState())
         reply = { ...reply, latestReminder }
+        const model = initial.model ?? MODEL
         updateReply(sessionId, reply)
         persist(sessionId)
         const messages = toRequestMessages(
@@ -1024,7 +1035,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const events = streamMessage(
           useSettings.getState().apiKey ?? '',
           {
-            model: initial.model ?? MODEL,
+            model,
             system: SYSTEM_PROMPT,
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
@@ -1034,8 +1045,19 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           },
           controller.signal
         )
+        usageRecord = {
+          id: createId(), sessionId, messageId: initial.id, startedAt: Date.now(),
+          model, action: attempt > 0 ? 'retry' : action, status: 'unconfirmed',
+        }
+        recordUsage(usageRecord)
+        reply = { ...reply, usageTracked: true }
         const blockIndexes = new Map<number, number>()
         for await (const event of events) {
+          const updatedUsage = captureUsage(usageRecord, event)
+          if (updatedUsage !== usageRecord) {
+            usageRecord = updatedUsage
+            recordUsage(usageRecord)
+          }
           receivedContent ||= event.type === 'content_block_start'
           if (
             event.type === 'message_delta' &&
@@ -1056,10 +1078,12 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             frame ||= requestAnimationFrame(flush)
           }
         }
+        outcome = 'completed'
         reply = settleReply(reply, 'done', Date.now())
         break
       } catch (error) {
         if (controller.signal.aborted) {
+          outcome = 'stopped'
           reply = settleReply(reply, 'stopped', Date.now())
           break
         }
@@ -1087,8 +1111,12 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         }
         if (error instanceof ApiError && error.kind === 'interrupted' && reply.stopReason) {
           // 已收到 message_delta 的结束原因，只是缺了结尾的 message_stop
+          outcome = 'completed'
           reply = settleReply(reply, 'done', Date.now())
         } else if (error instanceof ApiError) {
+          if (error.kind === 'interrupted') {
+            outcome = 'interrupted'
+          }
           reply = settleReply(reply, 'error', Date.now(), {
             kind: error.kind,
             message: error.message,
@@ -1102,6 +1130,10 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           })
         }
         break
+      } finally {
+        if (usageRecord) {
+          recordUsage({ ...usageRecord, status: outcome })
+        }
       }
     }
   } finally {

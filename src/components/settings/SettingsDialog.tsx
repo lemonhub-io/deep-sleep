@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   IconDarkOutline16,
   IconDataOutline16,
@@ -27,6 +27,7 @@ import {
   setApiSource,
   setLocale,
   setLocation,
+  setSystemPrompt,
   setThemePreference,
   setTtsVoice,
   useSettings,
@@ -109,6 +110,7 @@ const SettingsContent = ({
         <div role="tabpanel" className={styles.content}>
           {section === 'general' ? (
             <>
+              <SystemPromptSetting />
               <ThemeSetting />
               <LocaleSetting />
               <TtsVoiceSetting />
@@ -449,6 +451,63 @@ const themeOptions: { value: ThemePreference; label: TranslationKey; icon: React
  * 主题项：标题下方浅色 / 深色 / 跟随系统三个选块。
  * 与下方语言选项连续排列。
  */
+/** 编辑中的草稿在失焦或离开设置时写入，避免每个按键都落盘。 */
+const SystemPromptSetting = () => {
+  const t = useTranslate()
+  const saved = useSettings((state) => state.systemPrompt)
+  const [value, setValue] = useState(saved)
+  const valueRef = useRef(value)
+  const dirtyRef = useRef(false)
+  valueRef.current = value
+
+  useEffect(() => {
+    if (!dirtyRef.current) {
+      setValue(saved)
+    }
+  }, [saved])
+
+  useEffect(() => {
+    return () => {
+      if (!dirtyRef.current) {
+        return
+      }
+      const next = valueRef.current.trim()
+      if (next !== useSettings.getState().systemPrompt) {
+        setSystemPrompt(next)
+      }
+    }
+  }, [])
+
+  const commit = () => {
+    const next = value.trim()
+    dirtyRef.current = false
+    if (next !== value) {
+      setValue(next)
+    }
+    if (next !== saved) {
+      setSystemPrompt(next)
+    }
+  }
+
+  return (
+    <div className={clsx(styles.cell, styles.systemPrompt)}>
+      <div className={styles.label}>{t('systemPrompt')}</div>
+      <div className={styles.description}>{t('systemPromptHint')}</div>
+      <textarea
+        className={styles.systemPromptInput}
+        value={value}
+        rows={4}
+        placeholder={t('systemPromptPlaceholder')}
+        onChange={(event) => {
+          dirtyRef.current = true
+          setValue(event.target.value)
+        }}
+        onBlur={commit}
+      />
+    </div>
+  )
+}
+
 const ThemeSetting = () => {
   const t = useTranslate()
   const themePreference = useSettings((state) => state.themePreference)

@@ -19,12 +19,17 @@ type Settings = {
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
+  /** 每次对话附带的系统提示。空字符串表示不附加。 */
+  systemPrompt: string
 }
 
 const SETTINGS_FILE = 'settings.json'
 
 /** 位置选择模式跟随浏览器语言，与应用内选择的界面语言无关。 */
 export const isChineseBrowser = () => navigator.language.toLowerCase().startsWith('zh')
+
+/** 首次使用时的系统提示，之后以用户保存的内容为准。 */
+export const defaultSystemPrompt = () => (isChineseBrowser() ? '你是 DeepSleep。' : 'You are DeepSleep.')
 
 const defaultSettings = (): Settings => ({
   apiKey: null,
@@ -36,6 +41,7 @@ const defaultSettings = (): Settings => ({
   thinking: false,
   search: false,
   siderCollapsed: false,
+  systemPrompt: defaultSystemPrompt(),
 })
 
 export const useSettings = create<Settings>(defaultSettings)
@@ -57,6 +63,7 @@ const readSettings = async (directory: FileSystemDirectoryHandle): Promise<Setti
     location: isChineseBrowser()
       ? location?.region === 'CN' && location.province ? location : null
       : location && { region: location.region },
+    systemPrompt: typeof stored.systemPrompt === 'string' ? stored.systemPrompt : defaultSystemPrompt(),
   }
 }
 
@@ -105,3 +112,4 @@ export const activeApiKey = () => (usesPublicApi() ? '' : useSettings.getState()
 export const setThinking = (thinking: boolean) => setPreference({ thinking })
 export const setSearch = (search: boolean) => setPreference({ search })
 export const setSiderCollapsed = (siderCollapsed: boolean) => setPreference({ siderCollapsed })
+export const setSystemPrompt = (systemPrompt: string) => setPreference({ systemPrompt: systemPrompt.trim() })

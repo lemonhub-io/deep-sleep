@@ -274,6 +274,38 @@
   }
 }
 
+.systemPrompt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.systemPromptInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  max-height: 240px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background-color: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  resize: vertical;
+  outline: none;
+  caret-color: var(--dsw-alias-brand-text);
+
+  &::placeholder {
+    color: var(--dsw-alias-label-caption);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+  }
+}
+
 .description {
   font-size: 12px;
   line-height: 18px;

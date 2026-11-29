@@ -172,7 +172,7 @@ export class Accounts extends DurableObject<object> {
   }
 
   /**
-   * 公共接口按账号限速，不设累计总量。
+   * 公共接口按账号限速。
    * 通过时返回 null；超限时返回建议等待的秒数。两个窗口都会计数。
    */
   claimPublicUse(accountId: string): number | null {
@@ -422,11 +422,21 @@ export class Accounts extends DurableObject<object> {
     })
   }
 
+  #spentNano(): number {
+    const spent = this.#sql.exec<{ spent: number | null }>(
+      'SELECT COALESCE(SUM(cost_nano), 0) AS spent FROM fund_users',
+    ).one().spent ?? 0
+    return typeof spent === 'number' ? spent : Number(spent)
+  }
+
+  /** 本金减去已消耗。小于等于 0 时公共接口熔断。 */
+  fundBalanceNano(): number {
+    return FUND_PRINCIPAL_NANO - this.#spentNano()
+  }
+
   /** 全体用户的基金账本，供基金页和账单页读取。 */
   fundLedger(): FundLedger {
-    const spentNano = Number(this.#sql.exec<{ spent: number | null }>(
-      'SELECT COALESCE(SUM(cost_nano), 0) AS spent FROM fund_users',
-    ).one().spent ?? 0)
+    const spentNano = this.#spentNano()
     const today = shanghaiDay()
     const users = this.#sql.exec<{
       username: string

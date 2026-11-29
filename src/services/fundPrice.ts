@@ -127,11 +127,23 @@ export type FundLedger = {
   bills: FundBill[]
 }
 
+const CNY_DIGITS = 4
+const YUAN = BigInt(YUAN_NANO)
+const FRAC_UNIT = 100_000n
+
+/** 固定 4 位小数。余额接近 50 元时，两位小数会把一次对话的扣减四舍五入掉。 */
 export const formatCny = (nano: number, locale: string): string => {
-  const yuan = nano / YUAN_NANO
-  const abs = Math.abs(yuan)
-  return yuan.toLocaleString(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: abs > 0 && abs < 1 ? 4 : 2,
-  })
+  if (!Number.isFinite(nano)) {
+    return ''
+  }
+  const value = BigInt(Math.trunc(nano))
+  const negative = value < 0n
+  let whole = (negative ? -value : value) / YUAN
+  let frac = (((negative ? -value : value) % YUAN) + FRAC_UNIT / 2n) / FRAC_UNIT
+  if (frac >= 10n ** BigInt(CNY_DIGITS)) {
+    whole += 1n
+    frac = 0n
+  }
+  const text = `${whole.toLocaleString(locale)}.${frac.toString().padStart(CNY_DIGITS, '0')}`
+  return negative && (whole !== 0n || frac !== 0n) ? `-${text}` : text
 }

@@ -132,7 +132,7 @@ const messageModel = async (body: BodyInit | null, request: Request): Promise<st
 }
 
 const publicError = (
-  code: 'publicPeak' | 'publicModel' | 'publicRate' | 'publicUnavailable',
+  code: 'publicPeak' | 'publicModel' | 'publicRate' | 'publicUnavailable' | 'publicFund',
   status: number,
   retryAfter?: number,
 ) =>
@@ -195,6 +195,9 @@ export default {
     if (!userKey) {
       if (!env.PUBLIC_API_KEY) {
         return publicError('publicUnavailable', 503)
+      }
+      if ((await accounts.fundBalanceNano()) <= 0) {
+        return publicError('publicFund', 403)
       }
       if (isPublicPeak()) {
         return publicError('publicPeak', 403)

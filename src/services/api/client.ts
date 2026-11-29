@@ -100,7 +100,7 @@ export const request = async (url: string, init: RequestInit): Promise<Response>
   return response
 }
 
-const PUBLIC_ERROR_CODES = ['publicPeak', 'publicModel', 'publicRate', 'publicUnavailable'] as const
+const PUBLIC_ERROR_CODES = ['publicPeak', 'publicModel', 'publicRate', 'publicUnavailable', 'publicFund'] as const
 
 const isPublicErrorCode = (code: string): code is (typeof PUBLIC_ERROR_CODES)[number] =>
   (PUBLIC_ERROR_CODES as readonly string[]).includes(code)

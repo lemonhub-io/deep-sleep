@@ -74,26 +74,29 @@ const useFund = (live: boolean) => {
 const Totals = ({ snapshot, locale }: { snapshot: FundLedger; locale: string }) => {
   const t = useTranslate()
   return (
-    <dl className={styles.overview}>
-      <div>
-        <dt>{t('fundBalance')}</dt>
-        <dd className={snapshot.balanceNano < 0 ? styles.overdrawn : undefined}>
-          {formatCny(snapshot.balanceNano, locale)}
-        </dd>
-      </div>
-      <div>
-        <dt>{t('fundSpent')}</dt>
-        <dd>{formatCny(snapshot.spentNano, locale)}</dd>
-      </div>
-      <div>
-        <dt>{t('fundToday')}</dt>
-        <dd>{formatCny(snapshot.todayNano, locale)}</dd>
-      </div>
-      <div>
-        <dt>{t('fundPrincipal')}</dt>
-        <dd>{formatCny(FUND_PRINCIPAL_NANO, locale)}</dd>
-      </div>
-    </dl>
+    <>
+      <dl className={styles.overview}>
+        <div>
+          <dt>{t('fundBalance')}</dt>
+          <dd className={snapshot.balanceNano <= 0 ? styles.overdrawn : undefined}>
+            {formatCny(snapshot.balanceNano, locale)}
+          </dd>
+        </div>
+        <div>
+          <dt>{t('fundSpent')}</dt>
+          <dd>{formatCny(snapshot.spentNano, locale)}</dd>
+        </div>
+        <div>
+          <dt>{t('fundToday')}</dt>
+          <dd>{formatCny(snapshot.todayNano, locale)}</dd>
+        </div>
+        <div>
+          <dt>{t('fundPrincipal')}</dt>
+          <dd>{formatCny(FUND_PRINCIPAL_NANO, locale)}</dd>
+        </div>
+      </dl>
+      {snapshot.balanceNano <= 0 ? <p className={styles.note}>{t('fundStopped')}</p> : null}
+    </>
   )
 }
 

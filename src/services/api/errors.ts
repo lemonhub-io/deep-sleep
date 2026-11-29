@@ -1,7 +1,7 @@
 import type { TranslationMessage } from '../../i18n/index.js'
 import { ApiError } from './client.js'
 
-const PUBLIC_ERROR_KEYS = ['publicPeak', 'publicModel', 'publicRate', 'publicUnavailable'] as const
+const PUBLIC_ERROR_KEYS = ['publicPeak', 'publicModel', 'publicRate', 'publicUnavailable', 'publicFund'] as const
 
 export const isPublicErrorKey = (
   key: string,

@@ -1,60 +1,117 @@
 import { useEffect, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
+import { loadFundLedger } from '../../services/fund.js'
 import {
   formatCny,
-  FUND_PRINCIPAL_CNY,
+  FUND_PRINCIPAL_NANO,
   nextShanghaiMidnight,
-  priceUsage,
-  type FundSnapshot,
-} from '../../services/fund.js'
+  type FundLedger,
+} from '../../services/fundPrice.js'
 import { markFundSeen, useSettings } from '../../services/settings.js'
-import { loadUsage, useUsageStorage } from '../../services/usage.js'
 import { Button } from '../base/Button.js'
 import { openSettings } from './settingsDialogState.js'
 import styles from './FundPanel.module.css'
 
 const PAGE_SIZE = 30
+const LIVE_MS = 3000
 
-const useFund = () => {
-  const revision = useUsageStorage((state) => state.revision)
+const useFund = (live: boolean) => {
   const [now, setNow] = useState(Date.now)
-  const [snapshot, setSnapshot] = useState<FundSnapshot | null>(null)
+  const [snapshot, setSnapshot] = useState<FundLedger | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    const delay = Math.max(0, nextShanghaiMidnight(now) - Date.now())
+    const delay = Math.max(1000, nextShanghaiMidnight(now) - Date.now())
     const timer = setTimeout(() => setNow(Date.now()), delay)
     return () => clearTimeout(timer)
   }, [now])
 
   useEffect(() => {
     let active = true
-    loadUsage()
-      .then((records) => {
-        if (active) {
-          setSnapshot(priceUsage(records, now))
-          setFailed(false)
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setFailed(true)
-        }
-      })
+    let sawLedger = false
+    const read = () => {
+      loadFundLedger()
+        .then((ledger) => {
+          if (active) {
+            sawLedger = true
+            setSnapshot(ledger)
+            setFailed(false)
+          }
+        })
+        .catch(() => {
+          if (active && !sawLedger) {
+            setFailed(true)
+          }
+        })
+    }
+    read()
+    if (!live) {
+      return () => {
+        active = false
+      }
+    }
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        read()
+      }
+    }, LIVE_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        read()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       active = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [revision, now])
+  }, [live, now])
 
   return { snapshot, failed }
+}
+
+const Totals = ({ snapshot, locale }: { snapshot: FundLedger; locale: string }) => {
+  const t = useTranslate()
+  return (
+    <dl className={styles.overview}>
+      <div>
+        <dt>{t('fundBalance')}</dt>
+        <dd className={snapshot.balanceNano < 0 ? styles.overdrawn : undefined}>
+          {formatCny(snapshot.balanceNano, locale)}
+        </dd>
+      </div>
+      <div>
+        <dt>{t('fundSpent')}</dt>
+        <dd>{formatCny(snapshot.spentNano, locale)}</dd>
+      </div>
+      <div>
+        <dt>{t('fundToday')}</dt>
+        <dd>{formatCny(snapshot.todayNano, locale)}</dd>
+      </div>
+      <div>
+        <dt>{t('fundPrincipal')}</dt>
+        <dd>{formatCny(FUND_PRINCIPAL_NANO, locale)}</dd>
+      </div>
+    </dl>
+  )
 }
 
 export const FundPanel = () => {
   const t = useTranslate()
   const locale = useSettings((state) => state.locale)
-  const { snapshot, failed } = useFund()
+  const { snapshot, failed } = useFund(true)
+  const [page, setPage] = useState<'fund' | 'billing'>('fund')
   const [limit, setLimit] = useState(PAGE_SIZE)
   const format = new Intl.NumberFormat(locale).format
+  const clock = new Intl.DateTimeFormat(locale, {
+    timeZone: 'Asia/Shanghai',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
 
   useEffect(() => {
     if (snapshot) {
@@ -63,37 +120,58 @@ export const FundPanel = () => {
   }, [snapshot])
 
   return (
-    <section className={styles.panel} aria-label={t('fundTitle')}>
-      <p className={styles.note}>{t('fundHint')}</p>
+    <section className={styles.panel} aria-label={t(page === 'billing' ? 'fundBilling' : 'fundTitle')}>
+      <div className={styles.toolbar}>
+        <p className={styles.note}>{t('fundHint')}</p>
+        <Button
+          variant="outlined"
+          size="s"
+          onClick={() => setPage(page === 'billing' ? 'fund' : 'billing')}
+        >
+          {t(page === 'billing' ? 'fundBack' : 'fundBilling')}
+        </Button>
+      </div>
       {failed ? (
         <p className={styles.note}>{t('fundLoadFailed')}</p>
       ) : !snapshot ? (
         <p className={styles.note}>{t('fundLoading')}</p>
+      ) : page === 'billing' ? (
+        <>
+          <Totals snapshot={snapshot} locale={locale} />
+          <h3 className={styles.liveTitle}>{t('fundBilling')}</h3>
+          {snapshot.users.length === 0 ? (
+            <p className={styles.note}>{t('fundNoUsers')}</p>
+          ) : (
+            <div className={styles.days}>
+              {snapshot.users.map((user) => (
+                <div key={user.username} className={styles.day}>
+                  <span>{user.username}</span>
+                  <span>{t('fundDayUsage', { requests: format(user.requests), tokens: format(user.tokens) })}</span>
+                  <strong>{formatCny(user.costNano, locale)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+          <h3 className={styles.liveTitle}>{t('fundLive')}</h3>
+          {snapshot.bills.length === 0 ? (
+            <p className={styles.note}>{t('fundEmpty')}</p>
+          ) : (
+            <div className={styles.days}>
+              {snapshot.bills.map((bill, index) => (
+                <div key={`${bill.startedAt}-${index}`} className={styles.day}>
+                  <span>{bill.username}</span>
+                  <span>
+                    {clock.format(bill.startedAt)} {bill.model} {t('fundDayUsage', { requests: 1, tokens: format(bill.tokens) })}
+                  </span>
+                  <strong>{formatCny(bill.costNano, locale)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       ) : (
         <>
-          <dl className={styles.overview}>
-            <div>
-              <dt>{t('fundBalance')}</dt>
-              <dd className={snapshot.balanceNano < 0 ? styles.overdrawn : undefined}>
-                {formatCny(snapshot.balanceNano, locale)}
-              </dd>
-            </div>
-            <div>
-              <dt>{t('fundSpent')}</dt>
-              <dd>{formatCny(snapshot.spentNano, locale)}</dd>
-            </div>
-            <div>
-              <dt>{t('fundToday')}</dt>
-              <dd>{formatCny(snapshot.todayNano, locale)}</dd>
-            </div>
-            <div>
-              <dt>{t('fundPrincipal')}</dt>
-              <dd>{formatCny(FUND_PRINCIPAL_CNY * 1_000_000_000, locale)}</dd>
-            </div>
-          </dl>
-          {snapshot.pending > 0 ? (
-            <p className={styles.note}>{t('fundPending', { count: snapshot.pending })}</p>
-          ) : null}
+          <Totals snapshot={snapshot} locale={locale} />
           {snapshot.days.length === 0 ? (
             <p className={styles.note}>{t('fundEmpty')}</p>
           ) : (
@@ -123,7 +201,7 @@ export const FundNotice = () => {
   const t = useTranslate()
   const locale = useSettings((state) => state.locale)
   const seen = useSettings((state) => state.fundSeenDay)
-  const { snapshot } = useFund()
+  const { snapshot } = useFund(false)
   const [open, setOpen] = useState(false)
 
   useEffect(() => {

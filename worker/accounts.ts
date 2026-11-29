@@ -11,6 +11,7 @@ import {
   type RegistrationResponseJSON,
 } from '@simplewebauthn/server'
 import { ACCOUNT_HEADER, normalizeUsername, validPassword, type Account } from '../src/services/accountContract.js'
+import { FUND_PRINCIPAL_NANO, shanghaiDay, type FundLedger } from '../src/services/fundPrice.js'
 import {
   AuthError, authBody, authResponse, isKnownBrowser, knownBrowserCookie,
   requireSameOrigin, sessionCookie, sessionToken,
@@ -53,6 +54,21 @@ const schema = `
     key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS public_rates_expiry ON public_rates(expires_at);
+  CREATE TABLE IF NOT EXISTS fund_users (
+    account_id TEXT PRIMARY KEY, username TEXT NOT NULL,
+    requests INTEGER NOT NULL, tokens INTEGER NOT NULL,
+    cost_nano INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS fund_days (
+    day TEXT PRIMARY KEY, requests INTEGER NOT NULL,
+    tokens INTEGER NOT NULL, cost_nano INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS fund_bills (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, account_id TEXT NOT NULL,
+    username TEXT NOT NULL, model TEXT NOT NULL, started_at INTEGER NOT NULL,
+    tokens INTEGER NOT NULL, cost_nano INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS fund_bills_started ON fund_bills(started_at);
 `
 
 type AccountRow = {
@@ -365,6 +381,99 @@ export class Accounts extends DurableObject<object> {
       }
       return authResponse({ account: { ...publicAccount(account), passwordLoginEnabled: enabled } })
     })
+  }
+
+  /** 把一次已结算的对话记入全体基金。费用在 Worker 里算好。 */
+  addFundBill(bill: {
+    accountId: string
+    username: string
+    model: string
+    startedAt: number
+    tokens: number
+    costNano: number
+  }): void {
+    if (bill.tokens <= 0 || bill.costNano < 0) {
+      return
+    }
+    const day = shanghaiDay(bill.startedAt)
+    this.ctx.storage.transactionSync(() => {
+      this.#sql.exec(`
+        INSERT INTO fund_users (account_id, username, requests, tokens, cost_nano, updated_at)
+        VALUES (?, ?, 1, ?, ?, ?)
+        ON CONFLICT(account_id) DO UPDATE SET
+          username = excluded.username,
+          requests = fund_users.requests + 1,
+          tokens = fund_users.tokens + excluded.tokens,
+          cost_nano = fund_users.cost_nano + excluded.cost_nano,
+          updated_at = excluded.updated_at
+      `, bill.accountId, bill.username, bill.tokens, bill.costNano, bill.startedAt)
+      this.#sql.exec(`
+        INSERT INTO fund_days (day, requests, tokens, cost_nano) VALUES (?, 1, ?, ?)
+        ON CONFLICT(day) DO UPDATE SET
+          requests = fund_days.requests + 1,
+          tokens = fund_days.tokens + excluded.tokens,
+          cost_nano = fund_days.cost_nano + excluded.cost_nano
+      `, day, bill.tokens, bill.costNano)
+      this.#sql.exec(
+        'INSERT INTO fund_bills (account_id, username, model, started_at, tokens, cost_nano) VALUES (?, ?, ?, ?, ?, ?)',
+        bill.accountId, bill.username, bill.model, bill.startedAt, bill.tokens, bill.costNano,
+      )
+      this.#sql.exec('DELETE FROM fund_bills WHERE started_at < ?', bill.startedAt - 2 * 86_400_000)
+    })
+  }
+
+  /** 全体用户的基金账本，供基金页和账单页读取。 */
+  fundLedger(): FundLedger {
+    const spentNano = Number(this.#sql.exec<{ spent: number | null }>(
+      'SELECT COALESCE(SUM(cost_nano), 0) AS spent FROM fund_users',
+    ).one().spent ?? 0)
+    const today = shanghaiDay()
+    const users = this.#sql.exec<{
+      username: string
+      requests: number
+      tokens: number
+      cost_nano: number
+      updated_at: number
+    }>('SELECT username, requests, tokens, cost_nano, updated_at FROM fund_users ORDER BY cost_nano DESC, username ASC')
+      .toArray()
+    const days = this.#sql.exec<{ day: string; requests: number; tokens: number; cost_nano: number }>(
+      'SELECT day, requests, tokens, cost_nano FROM fund_days ORDER BY day DESC LIMIT 60',
+    ).toArray()
+    const bills = this.#sql.exec<{
+      username: string
+      model: string
+      started_at: number
+      tokens: number
+      cost_nano: number
+    }>('SELECT username, model, started_at, tokens, cost_nano FROM fund_bills ORDER BY id DESC LIMIT 40')
+      .toArray()
+    const todayNano = Number(days.find((row) => row.day === today)?.cost_nano ?? 0)
+    return {
+      spentNano,
+      balanceNano: FUND_PRINCIPAL_NANO - spentNano,
+      todayNano,
+      today,
+      days: days.map((row) => ({
+        day: row.day,
+        requests: Number(row.requests),
+        tokens: Number(row.tokens),
+        nano: Number(row.cost_nano),
+      })),
+      users: users.map((row) => ({
+        username: row.username,
+        requests: Number(row.requests),
+        tokens: Number(row.tokens),
+        costNano: Number(row.cost_nano),
+        updatedAt: Number(row.updated_at),
+      })),
+      bills: bills.map((row) => ({
+        username: row.username,
+        model: row.model,
+        startedAt: Number(row.started_at),
+        tokens: Number(row.tokens),
+        costNano: Number(row.cost_nano),
+      })),
+    }
   }
 
   override async fetch(request: Request): Promise<Response> {

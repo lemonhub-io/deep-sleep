@@ -5,10 +5,11 @@ import {
   withStorage,
   writeFile,
   writeJson,
-} from '../opfs.js'
+  type StorageDirectory,
+} from '../storage.js'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 
-export { reportStorageError } from '../opfs.js'
+export { reportStorageError } from '../storage.js'
 
 export type StoredFile = { id: string; blob: Blob }
 
@@ -17,7 +18,7 @@ type FileEntry = { id: string; record: string; type: string }
 type HistoryIndex = { generation: string; sessions: SessionEntry[]; files: FileEntry[] }
 type History = {
   generation: string
-  directory: FileSystemDirectoryHandle
+  directory: StorageDirectory
   sessions: Map<string, SessionEntry>
   files: Map<string, FileEntry>
 }
@@ -33,29 +34,29 @@ let openedGeneration: string | undefined
 let knownSessions = new Set<string>()
 
 const removeEntry = (
-  directory: FileSystemDirectoryHandle,
+  directory: StorageDirectory,
   name: string,
   recursive = false
 ) => directory.removeEntry(name, { recursive }).catch((error: unknown) => {
   if (!(error instanceof DOMException && error.name === 'NotFoundError')) {
-    reportStorageError('remove unused OPFS data')(error)
+    reportStorageError('remove unused stored data')(error)
   }
 })
 
-const createHistory = async (root: FileSystemDirectoryHandle): Promise<History> => {
+const createHistory = async (root: StorageDirectory): Promise<History> => {
   const generation = `history-${crypto.randomUUID()}`
   const directory = await root.getDirectoryHandle(generation, { create: true })
   return { generation, directory, sessions: new Map(), files: new Map() }
 }
 
-const writeIndex = (root: FileSystemDirectoryHandle, history: History) =>
+const writeIndex = (root: StorageDirectory, history: History) =>
   writeJson(root, INDEX, {
     generation: history.generation,
     sessions: [...history.sessions.values()],
     files: [...history.files.values()],
   } satisfies HistoryIndex)
 
-const openHistory = async (root: FileSystemDirectoryHandle, index: HistoryIndex): Promise<History> =>
+const openHistory = async (root: StorageDirectory, index: HistoryIndex): Promise<History> =>
   ({
     generation: index.generation,
     directory: await root.getDirectoryHandle(index.generation),
@@ -63,10 +64,10 @@ const openHistory = async (root: FileSystemDirectoryHandle, index: HistoryIndex)
     files: new Map(index.files.map((entry) => [entry.id, entry])),
   })
 
-const readHistory = async (root: FileSystemDirectoryHandle) => {
+const readHistory = async (root: StorageDirectory) => {
   const index = await readJson<HistoryIndex>(root, INDEX)
   if (!index) {
-    throw new Error('The OPFS history index is missing')
+    throw new Error('The stored history index is missing')
   }
   return openHistory(root, index)
 }
@@ -80,7 +81,7 @@ const assertCurrentHistory = (history: History) => {
 const summaries = (history: History) => [...history.sessions.values()].map(toSessionSummary)
 
 /** 页面启动时清理上次中断留下的、索引已不再引用的文件。 */
-const cleanHistory = async (root: FileSystemDirectoryHandle, history: History) => {
+const cleanHistory = async (root: StorageDirectory, history: History) => {
   for await (const [name, entry] of root.entries()) {
     if (entry.kind === 'directory' && name.startsWith('history-') && name !== history.generation) {
       await removeEntry(root, name, true)
@@ -103,7 +104,7 @@ export const loadSessionSummaries = () => withStorage('history', async (root) =>
   if (!index) {
     await writeIndex(root, history)
   }
-  await cleanHistory(root, history).catch(reportStorageError('clean OPFS history'))
+  await cleanHistory(root, history).catch(reportStorageError('clean stored history'))
   openedGeneration = history.generation
   knownSessions = new Set(history.sessions.keys())
   return summaries(history)
@@ -116,7 +117,7 @@ const readSession = async (history: History, id: string) => {
   }
   const session = await readJson<Session>(history.directory, entry.record)
   if (!session) {
-    throw new Error('An OPFS session record is missing')
+    throw new Error('A stored session record is missing')
   }
   return session
 }
@@ -128,7 +129,7 @@ const readAttachment = async (history: History, id: string) => {
   }
   const file = await readFile(history.directory, entry.record)
   if (!file) {
-    throw new Error('An OPFS attachment is missing')
+    throw new Error('A stored attachment is missing')
   }
   return file.slice(0, file.size, entry.type)
 }
@@ -163,7 +164,7 @@ const sessionEntry = (session: Session, record: string): SessionEntry => ({
 
 /** 先写入独立文件，最后一次关闭索引写入流，同时提交会话和附件。 */
 const commitSession = async (
-  root: FileSystemDirectoryHandle,
+  root: StorageDirectory,
   history: History,
   session: Session,
   files: StoredFile[]
@@ -259,7 +260,7 @@ const stagingWriter = (history: History): HistoryWriter => ({
       }
       const session = await readJson<Session>(history.directory, entry.record)
       if (!session) {
-        throw new Error('An OPFS session record is missing during import')
+        throw new Error('A stored session record is missing during import')
       }
       for (const message of session.messages) {
         if (message.role === 'user') {

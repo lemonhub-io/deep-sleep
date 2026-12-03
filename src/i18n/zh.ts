@@ -1,5 +1,9 @@
 export const zh = {
   welcomeMessageChat250808: '你好，让我们开始聊天吧',
+  welcomeAsk: '今天想聊点什么',
+  welcomeHere: '有什么想问的',
+  welcomeStart: '从这里开始就好',
+  welcomeAnything: '想聊什么都可以',
   contentCaveat: '回答由 AI 生成，仅供参考',
   expandSiderbarButton: '打开边栏',
   collapseSiderbarButton: '收起边栏',
@@ -7,7 +11,7 @@ export const zh = {
   untitledChat: '新对话',
   sessionLoading: '正在加载对话...',
   sessionListLoadFailed: '对话列表加载失败，请重试',
-  storageOpenFailed: '本地存储需要支持 OPFS 的浏览器和 HTTPS 或 localhost',
+  storageOpenFailed: '本地存储打不开，请允许本站保存数据后重试',
   settingsSaveFailed: '设置保存失败',
   sessionLoadFailed: '对话加载失败，请重试',
   sessionSaveFailed: '对话或附件尚未保存到本机，关闭页面可能丢失，请重试',

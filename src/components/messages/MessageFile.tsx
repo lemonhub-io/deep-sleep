@@ -55,7 +55,7 @@ export const MessageFile = ({
       )
     ) : null
 
-    // 上传中：OPFS 已有本地原件，先垫在蒙层下显示，避免只有一块灰色占位
+    // 上传中：本地已有原件，先垫在蒙层下显示，避免只有一块灰色占位
     if (uploading) {
       return (
         <div className={clsx(styles.image, styles.imageThumb)} title={file.name}>

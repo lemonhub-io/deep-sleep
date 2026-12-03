@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslate } from '../i18n/index.js'
 import { hasPendingSettingsWrites, initSettings, useSettings } from '../services/settings.js'
-import { reportStorageError } from '../services/opfs.js'
+import { reportStorageError } from '../services/storage.js'
 import { hasPendingUsageWrites } from '../services/usage.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
 import {
@@ -128,7 +128,7 @@ export const App = () => {
     try {
       await initSettings()
     } catch (error) {
-      reportStorageError('open OPFS settings')(error)
+      reportStorageError('open settings storage')(error)
       setSettingsStatus('error')
       return
     }

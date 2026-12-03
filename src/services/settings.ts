@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { showToast } from '../components/base/toastState.js'
 import type { TtsVoice } from './api/speech.js'
 import { normalizeLocation, type UserLocation } from './location.js'
-import { readJson, reportStorageError, withStorage, writeJson } from './opfs.js'
+import { readJson, reportStorageError, withStorage, writeJson, type StorageDirectory } from './storage.js'
 
 export type Locale = 'zh-CN' | 'en-US'
 export type ThemePreference = 'light' | 'dark' | 'system'
@@ -49,7 +49,7 @@ const defaultSettings = (): Settings => ({
 
 export const useSettings = create<Settings>(defaultSettings)
 
-const readSettings = async (directory: FileSystemDirectoryHandle): Promise<Settings> => {
+const readSettings = async (directory: StorageDirectory): Promise<Settings> => {
   const stored = await readJson<Partial<Settings>>(directory, SETTINGS_FILE)
   if (!stored) {
     return defaultSettings()

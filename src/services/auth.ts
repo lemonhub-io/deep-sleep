@@ -67,7 +67,7 @@ const applyAccount = (account: Account | null, announce = false, returning = acc
   }
   const current = getAccount()
   if (current && current.id !== account?.id) {
-    // 应用状态与 OPFS 命名空间都绑定本页登录的账号。
+    // 应用状态与本地存储命名空间都绑定本页登录的账号。
     window.location.reload()
     return
   }

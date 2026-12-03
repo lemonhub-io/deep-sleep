@@ -21,7 +21,7 @@ pnpm dev
 pnpm build
 ```
 
-构建产物位于 `dist-worker/`。运行完整应用需启动 Worker，并使用支持 WebAuthn、OPFS 写入和 Web Locks 的浏览器。
+构建产物位于 `dist-worker/`。运行完整应用需启动 Worker，并使用支持 WebAuthn 的浏览器。本机数据在浏览器能写 OPFS 时写入 OPFS，否则写入 IndexedDB。
 
 ## Cloudflare Workers
 
@@ -49,7 +49,7 @@ Service Worker 会缓存应用资源。打开新的应用窗口时需联网验�
 
 ## 数据
 
-API Key、设置、会话和附件原件均保存在浏览器的源私有文件系统（OPFS）中，按登录账号、浏览器用户配置和站点源隔离。账号从独立的空数据目录开始，可导入此前导出的会话 ZIP。
+API Key、设置、会话和附件原件保存在本机，按登录账号、浏览器用户配置和站点源隔离。浏览器能写 OPFS 时用 OPFS，已有的 OPFS 数据仍留在那里；写不了时用 IndexedDB。账号从独立的空存储开始，可导入此前导出的会话 ZIP。
 
 ### Token 用量
 

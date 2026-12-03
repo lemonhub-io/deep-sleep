@@ -85,7 +85,7 @@ export const checkArchiveFormat = async (file: File): Promise<void> => {
 /**
  * 按会话读取 JSON 和对应文件，保留归档物理顺序的格式校验。
  * 也支持会话与图片交错排列、index 位于末尾的条目顺序。
- * 写入本次导入独立的 OPFS 目录，校验完成后由调用方提交。
+ * 写入本次导入独立的本地目录，校验完成后由调用方提交。
  */
 export const importArchive = async (
   file: File,

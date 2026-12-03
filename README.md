@@ -21,7 +21,7 @@ To build the static site:
 pnpm build
 ```
 
-The production build is written to `dist-worker/`. The running app requires the Worker and a browser with WebAuthn, writable OPFS, and Web Locks support.
+The production build is written to `dist-worker/`. The running app requires the Worker and a browser with WebAuthn. Local data uses writable OPFS when the browser has it, and IndexedDB otherwise.
 
 ## Cloudflare Workers
 
@@ -49,7 +49,7 @@ The service worker caches app assets. Opening a new app window requires an onlin
 
 ## Data and storage
 
-DeepSleep stores API keys, settings, conversations, and original attachments in the browser's Origin Private File System (OPFS), scoped to the signed-in account, browser profile, and site origin. Accounts start with their own empty OPFS storage. Chat history can be imported from a previously exported ZIP.
+DeepSleep stores API keys, settings, conversations, and original attachments on the device, scoped to the signed-in account, browser profile, and site origin. Writable OPFS is used when the browser supports it, so existing OPFS data stays there. Otherwise the same records go to IndexedDB. Accounts start with their own empty storage. Chat history can be imported from a previously exported ZIP.
 
 ### Token usage
 

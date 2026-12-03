@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { MessageStreamEvent, MessageUsage } from './api/types.js'
-import { readJson, reportStorageError, withStorage, writeJson } from './opfs.js'
+import { readJson, reportStorageError, withStorage, writeJson, type StorageDirectory } from './storage.js'
 
 export type UsageAction = 'send' | 'edit' | 'regenerate' | 'continue' | 'retry'
 export type UsageStatus = 'unconfirmed' | 'completed' | 'stopped' | 'interrupted' | 'failed'
@@ -35,11 +35,11 @@ export const captureUsage = (record: UsageRecord, event: MessageStreamEvent): Us
 const RESET = 'cleared-at.json'
 const dayFile = (startedAt: number) => new Date(startedAt).toISOString().slice(0, 10) + '.json'
 const isDayFile = (name: string) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name)
-const usageDirectory = (root: FileSystemDirectoryHandle) =>
+const usageDirectory = (root: StorageDirectory) =>
   root.getDirectoryHandle('usage', { create: true })
-const readDay = async (directory: FileSystemDirectoryHandle, name: string) =>
+const readDay = async (directory: StorageDirectory, name: string) =>
   (await readJson<UsageRecord[]>(directory, name)) ?? []
-const readReset = async (directory: FileSystemDirectoryHandle) =>
+const readReset = async (directory: StorageDirectory) =>
   (await readJson<number>(directory, RESET)) ?? 0
 
 export const useUsageStorage = create(() => ({ revision: 0, failed: false }))

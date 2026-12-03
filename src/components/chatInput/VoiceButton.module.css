@@ -21,10 +21,10 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border: none;
+  border: 1.5px solid var(--ds-ring);
   border-radius: 50%;
   background-color: transparent;
   color: var(--dsw-alias-label-primary);
@@ -45,6 +45,10 @@
   &:focus-visible {
     box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
   }
+}
+
+.recording {
+  border-color: transparent;
 }
 
 .disabled {

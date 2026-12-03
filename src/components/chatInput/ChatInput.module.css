@@ -8,19 +8,14 @@
   cursor: text;
   font-size: 16px;
   line-height: var(--line-height);
-  border-radius: 24px;
-  background: var(--ds-inset);
+  border-radius: 26px;
+  background: var(--ds-composer);
+  box-shadow: var(--ds-composer-shadow);
   overflow: hidden;
-  transition:
-    background-color 240ms ease-out,
-    box-shadow 320ms var(--ds-motion-out),
-    transform 320ms var(--ds-motion-out);
+  transition: box-shadow 200ms ease-out;
 
-  /* 聚焦时从平面色块抬起为浮层 */
   &:focus-within {
-    background: var(--ds-raised);
-    box-shadow: var(--ds-shadow), 0 0 0 1px var(--ds-edge);
-    transform: translateY(-1px);
+    box-shadow: var(--ds-composer-shadow), 0 0 0 1.5px var(--ds-accent);
   }
 }
 
@@ -174,7 +169,7 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: calc(var(--line-height) * 2 + var(--input-padding-top));
+  min-height: calc(var(--line-height) + var(--input-padding-top));
   margin: 0;
   padding: var(--input-padding-top) 18px 0;
   border: none;
@@ -205,13 +200,6 @@
 /* 录音中由频谱接管第一行，隐藏正文但保留高度 */
 .textareaHidden {
   visibility: hidden;
-}
-
-@media not all and (min-width: 440px) {
-  .textarea,
-  .mirror {
-    min-height: calc(var(--line-height) * 1.25 + var(--input-padding-top));
-  }
 }
 
 .mirror {
@@ -262,12 +250,12 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 36px;
+  height: 32px;
   padding: 0 12px;
-  border-radius: 18px;
+  border-radius: 16px;
   border: 0;
-  background-color: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background-color: var(--ds-inset);
+  color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 13px;
   line-height: 20px;
@@ -297,10 +285,10 @@
     cursor: not-allowed;
   }
 
-  /* 开启后反白为墨色，图标轻弹一下确认切换 */
+  /* 开启后为浅蓝底 + 品牌蓝字，和官方客户端的胶囊一致 */
   &.selected {
-    background-color: var(--ds-accent);
-    color: var(--ds-on-accent);
+    background-color: var(--ds-chip);
+    color: var(--ds-accent);
 
     svg {
       animation: var(--ds-motion-icon-in);
@@ -308,9 +296,45 @@
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
-        background-color: var(--ds-accent-hover);
+        background-color: var(--ds-chip);
       }
     }
+  }
+}
+
+.toolButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--ds-ring);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+  transition: var(--ds-hover-transition);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background-color: var(--dsw-alias-interactive-bg-hover);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(var(--ds-press-scale, 0.94));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 }
 
@@ -318,7 +342,7 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   margin-left: auto;
 }
 
@@ -327,9 +351,9 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  margin-left: 6px;
+  width: 32px;
+  height: 32px;
+  margin-left: 0;
   padding: 0;
   border: none;
   border-radius: 50%;

@@ -531,6 +531,36 @@ export const IconPhotoErrorFill20 = () => (
 )
 
 /** 错误提示图标：圆环 + 感叹号，颜色跟随 currentColor */
+export const IconPlusOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M8 2.4v11.2M2.4 8h11.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+)
+
+/** 顶栏新对话：气泡加号，对应官方客户端右上角 */
+export const IconComposeOutline20 = () => (
+  <svg width={20} height={20} viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M6.1 4.15h6.7c1.3 0 2.35 1.05 2.35 2.35v3.7c0 1.3-1.05 2.35-2.35 2.35H9.15L6.35 15.4v-2.85H6.1c-1.3 0-2.35-1.05-2.35-2.35V6.5c0-1.3 1.05-2.35 2.35-2.35Z"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+    <path d="M8.7 8.55h2.5M9.95 7.3v2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+)
+
+export const IconWaveformOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M3.2 6.4v3.2M6.4 4.2v7.6M9.6 5.6v4.8M12.8 6.4v3.2"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
+  </svg>
+)
+
 export const IconToastError16 = () => (
   <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path

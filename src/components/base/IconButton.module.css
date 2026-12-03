@@ -57,3 +57,20 @@
 .primary {
   color: var(--dsw-alias-label-primary);
 }
+
+.round {
+  border-radius: 50%;
+  background-color: var(--ds-raised);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 1px 2px #00000014, 0 8px 18px -10px #00000047;
+}
+
+:global(body[data-ds-dark-theme]) .round {
+  box-shadow: none;
+}
+
+.button.round:hover:not(:disabled),
+.button.round:active:not(:disabled) {
+  background-color: var(--ds-inset);
+  color: var(--dsw-alias-label-primary);
+}

@@ -16,16 +16,6 @@
   animation: var(--ds-motion-fade);
 }
 
-.sender {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  color: var(--dsw-alias-label-primary);
-  font-size: 13px;
-  font-weight: 650;
-}
-
 .waiting {
   display: flex;
   align-items: center;
@@ -124,8 +114,18 @@
   opacity: 1;
 }
 
-.continueButton {
+@media (hover: none), (max-width: 767px) {
+  .actions {
+    opacity: 1;
+  }
+}
+
+.trailing {
   margin-left: auto;
+}
+
+.continueButton {
+  margin-left: 0;
 }
 
 .summary {

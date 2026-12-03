@@ -17,16 +17,6 @@
   }
 }
 
-.titleIcon {
-  display: flex;
-  margin-right: 6px;
-  color: var(--dsw-alias-brand-primary);
-}
-
-.stoppedIcon {
-  color: var(--dsw-alias-label-tertiary);
-}
-
 .titleText {
   margin-right: 6px;
   font: var(--dsw-font-markdown-base);

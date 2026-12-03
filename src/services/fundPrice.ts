@@ -95,6 +95,54 @@ const ratesFor = (model: string, peak: boolean) => {
   return peak ? table.peak : table.off
 }
 
+export type TokenQuote = {
+  peak: boolean
+  /** 未命中 + 缓存写入，按未命中单价 */
+  missTokens: number
+  missNano: number
+  /** 元 / 百万 Token */
+  missPerMillion: number
+  hitTokens: number
+  hitNano: number
+  hitPerMillion: number
+  outputTokens: number
+  outputNano: number
+  outputPerMillion: number
+  totalNano: number
+}
+
+const yuanPerMillion = (nanoPerToken: number) => (nanoPerToken * 1_000_000) / YUAN_NANO
+
+/** 一次请求的刊例价拆分。缓存写入并进未命中，思考 Token 已含在输出里。 */
+export const quoteUsage = (
+  model: string,
+  startedAt: number,
+  inputTokens: number,
+  cacheCreationTokens: number,
+  cacheReadTokens: number,
+  outputTokens: number,
+): TokenQuote => {
+  const peak = isBillingPeak(startedAt)
+  const rate = ratesFor(model, peak)
+  const missTokens = inputTokens + cacheCreationTokens
+  const missNano = missTokens * rate.miss
+  const hitNano = cacheReadTokens * rate.hit
+  const outputNano = outputTokens * rate.output
+  return {
+    peak,
+    missTokens,
+    missNano,
+    missPerMillion: yuanPerMillion(rate.miss),
+    hitTokens: cacheReadTokens,
+    hitNano,
+    hitPerMillion: yuanPerMillion(rate.hit),
+    outputTokens,
+    outputNano,
+    outputPerMillion: yuanPerMillion(rate.output),
+    totalNano: missNano + hitNano + outputNano,
+  }
+}
+
 /** 一次请求的费用，纳元。缓存写入按未命中计价，思考 Token 已含在输出里。 */
 export const tokenCostNano = (
   model: string,

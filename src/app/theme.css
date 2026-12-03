@@ -34,36 +34,48 @@ body {
     background-color 160ms ease-out, color 160ms ease-out, box-shadow 200ms ease-out,
     transform 180ms var(--ds-motion-out), opacity 160ms ease-out;
 
-  /* 黑白单色：ink 为唯一强调色，on-ink 为其上的文字 */
+  /* 对齐官方客户端：白底、品牌蓝强调、灰气泡 */
   --ds-canvas: #fff;
   --ds-surface: #fff;
-  --ds-inset: #f2f2f2;
-  --ds-edge: #e4e4e4;
-  --ds-muted: #6b6b6b;
-  --ds-accent: #000;
-  --ds-accent-hover: #2e2e2e;
-  --ds-accent-soft: #ececec;
+  --ds-inset: #f3f4f6;
+  --ds-edge: #e6e6e8;
+  --ds-muted: #8a8a8e;
+  --ds-accent: #4d6bfe;
+  --ds-accent-hover: #3d5ef5;
+  --ds-accent-soft: #e8eefe;
   --ds-on-accent: #fff;
-  --ds-rail: #f7f7f7;
+  --ds-rail: #f7f7f8;
   --ds-raised: #fff;
+  --ds-composer: #fff;
+  --ds-bubble: #f4f4f5;
+  --ds-chip: #e8eefe;
+  --ds-ring: #c8c8cc;
+  --ds-inverse: #1f1f1f;
   --ds-shadow: 0 1px 2px #0000000a, 0 10px 28px -14px #00000033;
   --ds-float-shadow: 0 0 0 1px #0000000f, 0 18px 48px -18px #00000047;
+  --ds-composer-shadow: 0 0 0 1px #0000000f, 0 10px 28px -14px #0000002e;
 }
 
 body[data-ds-dark-theme] {
-  --ds-canvas: #000;
-  --ds-surface: #161616;
-  --ds-inset: #1a1a1a;
-  --ds-edge: #2c2c2c;
-  --ds-muted: #9c9c9c;
-  --ds-accent: #fff;
-  --ds-accent-hover: #d6d6d6;
-  --ds-accent-soft: #262626;
-  --ds-on-accent: #000;
-  --ds-rail: #0d0d0d;
-  --ds-raised: #222;
+  --ds-canvas: #0f0f0f;
+  --ds-surface: #1d1d1d;
+  --ds-inset: #2a2a2a;
+  --ds-edge: #3a3a3c;
+  --ds-muted: #8d8d93;
+  --ds-accent: #4d6bfe;
+  --ds-accent-hover: #6d86ff;
+  --ds-accent-soft: #2a3348;
+  --ds-on-accent: #fff;
+  --ds-rail: #141414;
+  --ds-raised: #2a2a2a;
+  --ds-composer: #1d1d1d;
+  --ds-bubble: #333;
+  --ds-chip: #2a3348;
+  --ds-ring: #ffffff8c;
+  --ds-inverse: #2a2a2a;
   --ds-shadow: 0 1px 2px #0006, 0 10px 28px -14px #000c;
-  --ds-float-shadow: 0 0 0 1px #ffffff17, 0 18px 48px -18px #000;
+  --ds-float-shadow: 0 0 0 1px #ffffff14, 0 18px 48px -18px #000;
+  --ds-composer-shadow: 0 0 #0000;
 }
 
 body {
@@ -195,12 +207,12 @@ body {
   --dsw-alias-markdown-tag: var(--dsw-static-neutral-bluish-75);
   --dsw-alias-state-error-primary: var(--dsw-static-red-600);
   --dsw-alias-state-error-secondary: var(--dsw-static-red-400);
-  --dsw-alias-toast-bg: var(--ds-accent);
-  --dsw-specific-bubble: var(--ds-accent-soft);
+  --dsw-alias-toast-bg: var(--ds-inverse);
+  --dsw-specific-bubble: var(--ds-bubble);
   --dsw-specific-input-major: var(--ds-surface);
   --dsw-specific-login-input: var(--ds-inset);
   --dsw-specific-menu: var(--dsw-alias-bg-layer-3);
-  --dsw-alias-tooltip-bg: var(--ds-accent);
+  --dsw-alias-tooltip-bg: var(--ds-inverse);
   --dsw-specific-selector: var(--dsw-static-neutral-bluish-75);
   --dsw-specific-sidebar-fill: var(--ds-rail);
   --dsw-specific-sidebar-nav-item-active-accent: var(--ds-raised);
@@ -246,12 +258,12 @@ body[data-ds-dark-theme] {
   --dsw-alias-markdown-tag: var(--dsw-static-neutral-bluish-850);
   --dsw-alias-state-error-primary: var(--dsw-static-red-400);
   --dsw-alias-state-error-secondary: var(--dsw-static-red-400);
-  --dsw-alias-toast-bg: var(--ds-accent);
-  --dsw-specific-bubble: var(--ds-accent-soft);
+  --dsw-alias-toast-bg: var(--ds-inverse);
+  --dsw-specific-bubble: var(--ds-bubble);
   --dsw-specific-input-major: var(--ds-surface);
   --dsw-specific-login-input: var(--ds-inset);
   --dsw-specific-menu: var(--dsw-alias-bg-layer-3);
-  --dsw-alias-tooltip-bg: var(--ds-accent);
+  --dsw-alias-tooltip-bg: var(--ds-inverse);
   --dsw-specific-selector: var(--dsw-static-neutral-bluish-750);
   --dsw-specific-sidebar-fill: var(--ds-rail);
   --dsw-specific-sidebar-nav-item-active-accent: var(--ds-raised);

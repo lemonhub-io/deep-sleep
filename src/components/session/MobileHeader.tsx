@@ -1,4 +1,4 @@
-import { IconMenuOutline20, IconNewChatOutline20 } from '../base/icons.js'
+import { IconComposeOutline20, IconMenuOutline20 } from '../base/icons.js'
 import { useTranslate } from '../../i18n/index.js'
 import { newChat } from '../../services/chat/store.js'
 import { IconButton } from '../base/IconButton.js'
@@ -11,22 +11,22 @@ export const MobileHeader = ({ title }: { title?: string }) => {
   return (
     <div className={styles.header}>
       <IconButton
+        round
         size="xl"
         tone="primary"
         icon={<IconMenuOutline20 />}
         aria-label={t('expandSiderbarButton')}
         onClick={openMobileSider}
       />
-      <div className={styles.title}>{title ?? t('appName')}</div>
-      {title === undefined ? null : (
-        <IconButton
-          size="xl"
-          tone="primary"
-          icon={<IconNewChatOutline20 />}
-          aria-label={t('newChat')}
-          onClick={newChat}
-        />
-      )}
+      {title ? <div className={styles.title}>{title}</div> : <div className={styles.spacer} />}
+      <IconButton
+        round
+        size="xl"
+        tone="primary"
+        icon={<IconComposeOutline20 />}
+        aria-label={t('newChat')}
+        onClick={newChat}
+      />
     </div>
   )
 }

@@ -1,16 +1,15 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { IconDataOutline16, IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply } from '../../services/chat/store.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
-import { openReplyUsage, openSettings } from '../settings/settingsDialogState.js'
+import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
 import { Button } from '../base/Button.js'
-import { BrandMark } from '../base/BrandMark.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
@@ -24,6 +23,7 @@ import {
   type SelectMessageVersion,
 } from './BranchSwitcher.js'
 import styles from './AssistantMessage.module.css'
+import { UsageSheet } from './UsageSheet.js'
 
 const TOP_UP_URL = 'https://platform.deepseek.com/top_up'
 
@@ -57,12 +57,9 @@ export const AssistantMessage = memo(function AssistantMessage({
   const copyText = responseText || notice?.text
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const summaryEntry = `${message.id}-summary`
+  const [usageOpen, setUsageOpen] = useState(false)
   return (
     <div className={clsx(styles.message, isLast && styles.recent)}>
-      <div className={styles.sender}>
-        <BrandMark size={26} />
-        <span>{t('appName')}</span>
-      </div>
       {refused ? null : (
         <ReplyArea
           message={message}
@@ -151,29 +148,26 @@ export const AssistantMessage = memo(function AssistantMessage({
             {responseText && !refused ? (
               <ReadAloudButton messageId={message.id} text={responseText} />
             ) : null}
-            <IconButton
-              icon={<IconRefreshOutline16 />}
-              tooltip={t('regenerate')}
-              tooltipPlacement="bottom"
-              disabled={busy || refused}
-              onClick={() => {
-                stopReadAloud()
-                regenerateReply(sessionId, message.id)
-              }}
-            />
             {message.usageTracked || message.usage ? (
               <IconButton
                 icon={<IconDataOutline16 />}
                 tooltip={t('usageForReply')}
                 tooltipPlacement="bottom"
-                onClick={() => openReplyUsage({
-                  sessionId,
-                  messageId: message.id,
-                  previous: message.usageTracked ? undefined : message.usage,
-                })}
+                onClick={() => setUsageOpen(true)}
               />
             ) : null}
           </div>
+          <IconButton
+            className={styles.trailing}
+            icon={<IconRefreshOutline16 />}
+            tooltip={t('regenerate')}
+            tooltipPlacement="bottom"
+            disabled={busy || refused}
+            onClick={() => {
+              stopReadAloud()
+              regenerateReply(sessionId, message.id)
+            }}
+          />
           {isLast && canContinueReply(message) ? (
             <Button
               variant="outlined"
@@ -190,6 +184,9 @@ export const AssistantMessage = memo(function AssistantMessage({
           ) : null}
         </div>
       )}
+      {usageOpen ? (
+        <UsageSheet sessionId={sessionId} message={message} onClose={() => setUsageOpen(false)} />
+      ) : null}
     </div>
   )
 })

@@ -4,17 +4,21 @@
   flex-shrink: 0;
   box-sizing: border-box;
   min-height: calc(58px + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) 12px 0;
+  padding: env(safe-area-inset-top) 16px 0;
+}
+
+.spacer {
+  flex: 1;
 }
 
 .title {
   flex: 1;
   min-width: 0;
-  margin: 0 10px;
+  margin: 0 12px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 15px;
-  font-weight: 660;
+  font-size: 17px;
+  font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }

@@ -11,6 +11,7 @@ export const IconButton = ({
   icon,
   size = 'xs',
   tone = 'tertiary',
+  round = false,
   tooltip,
   tooltipPlacement,
   className,
@@ -19,13 +20,15 @@ export const IconButton = ({
   icon: ReactNode
   size?: 'xs' | 'm' | 'xl'
   tone?: 'tertiary' | 'primary'
+  /** 圆形底，用于移动端顶栏 */
+  round?: boolean
   tooltip?: string
   tooltipPlacement?: TooltipPlacement
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title'>) => {
   const button = (
     <button
       type="button"
-      className={clsx(styles.button, styles[size], styles[tone], className)}
+      className={clsx(styles.button, styles[size], styles[tone], round && styles.round, className)}
       aria-label={tooltip}
       {...props}
     >

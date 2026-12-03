@@ -18,7 +18,7 @@
   &.active {
     background-color: var(--dsw-specific-sidebar-nav-item-active-accent);
     box-shadow: 0 1px 3px #00000014;
-    color: var(--ds-accent);
+    color: var(--dsw-alias-label-primary);
     font-weight: 600;
     animation: settle 280ms var(--ds-motion-out);
   }

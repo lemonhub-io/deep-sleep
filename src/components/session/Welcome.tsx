@@ -14,12 +14,11 @@ export const Welcome = () => {
       {isMobile ? <MobileHeader /> : null}
       <div className={styles.welcome}>
         <div className={styles.hero}>
-          <BrandMark size={66} className={styles.mark} />
+          <BrandMark size={56} className={styles.mark} />
           <h1 className={styles.greeting}>{t('welcomeMessageChat250808')}</h1>
         </div>
         <div className={styles.composer}>
           <ChatInput sessionId={null} />
-          <div className={styles.caveat}>{t('contentCaveat')}</div>
         </div>
       </div>
     </div>

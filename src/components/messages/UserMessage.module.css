@@ -30,8 +30,8 @@
 .bubble {
   max-width: calc(100% - 88px);
   box-sizing: border-box;
-  padding: 11px 17px;
-  border-radius: 20px 20px 6px 20px;
+  padding: 10px 16px;
+  border-radius: 18px;
   font-size: 16px;
   line-height: 24px;
   color: var(--dsw-alias-label-primary);
@@ -67,6 +67,10 @@
   transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
 
   &:focus-within {
+    opacity: 1;
+  }
+
+  @media (hover: none), (max-width: 767px) {
     opacity: 1;
   }
 }

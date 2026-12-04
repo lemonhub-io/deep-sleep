@@ -24,6 +24,9 @@ declare const styles: {
   readonly "themeOption": string;
   readonly "themeOptionSelected": string;
   readonly "systemPrompt": string;
+  readonly "systemPromptHeader": string;
+  readonly "systemPromptCount": string;
+  readonly "systemPromptCountLimit": string;
   readonly "systemPromptInput": string;
   readonly "description": string;
   readonly "error": string;

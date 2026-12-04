@@ -11,7 +11,7 @@ import {
   uploadAttachment,
   useUploads,
 } from '../attachments.js'
-import { activeApiKey, useSettings } from '../settings.js'
+import { activeApiKey, normalizeSystemPrompt, useSettings } from '../settings.js'
 import { captureUsage, recordUsage, type UsageAction, type UsageRecord, type UsageStatus } from '../usage.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
@@ -1122,7 +1122,7 @@ const streamReply = async (
           activeApiKey(),
           {
             model,
-            system: useSettings.getState().systemPrompt.trim(),
+            system: normalizeSystemPrompt(useSettings.getState().systemPrompt),
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,

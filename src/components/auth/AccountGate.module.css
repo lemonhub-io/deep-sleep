@@ -1,3 +1,28 @@
+.checking {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--ds-canvas);
+}
+
+.checkingMark {
+  animation: checkingPulse 1.6s var(--ds-ease-in-out) infinite;
+}
+
+@keyframes checkingPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.94);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
 .page {
   box-sizing: border-box;
   display: grid;

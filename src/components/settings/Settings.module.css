@@ -291,6 +291,24 @@
   gap: 8px;
 }
 
+.systemPromptHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.systemPromptCount {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.systemPromptCountLimit {
+  color: var(--dsw-alias-state-error-primary);
+}
+
 .systemPromptInput {
   box-sizing: border-box;
   width: 100%;

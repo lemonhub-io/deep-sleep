@@ -19,6 +19,13 @@ export const AccountGate = ({ children }: { children: ReactNode }) => {
   if (account) {
     return children
   }
+  if (status === 'checking') {
+    return (
+      <main className={styles.checking} role="status" aria-label={t('authChecking')}>
+        <BrandMark size={56} className={styles.checkingMark} />
+      </main>
+    )
+  }
   return (
     <main className={styles.page}>
       <div className={styles.brandPanel}>
@@ -33,9 +40,7 @@ export const AccountGate = ({ children }: { children: ReactNode }) => {
       </div>
       <div className={styles.formPanel}>
         <div className={styles.content}>
-          {status === 'checking' ? (
-            <p className={styles.hint} role="status">{t('authChecking')}</p>
-          ) : status === 'error' ? (
+          {status === 'error' ? (
             <>
               <h1>{t('authCannotConnect')}</h1>
               <p className={styles.hint}>{t('authConnectToSignIn')}</p>

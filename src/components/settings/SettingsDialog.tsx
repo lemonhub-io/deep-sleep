@@ -26,6 +26,8 @@ import { installApp, usePwa } from '../../pwa/pwa.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  MAX_SYSTEM_PROMPT_LENGTH,
+  normalizeSystemPrompt,
   setApiSource,
   setLocale,
   setLocation,
@@ -483,7 +485,7 @@ const SystemPromptSetting = () => {
       if (!dirtyRef.current) {
         return
       }
-      const next = valueRef.current.trim()
+      const next = normalizeSystemPrompt(valueRef.current)
       if (next !== useSettings.getState().systemPrompt) {
         setSystemPrompt(next)
       }
@@ -491,7 +493,7 @@ const SystemPromptSetting = () => {
   }, [])
 
   const commit = () => {
-    const next = value.trim()
+    const next = normalizeSystemPrompt(value)
     dirtyRef.current = false
     if (next !== value) {
       setValue(next)
@@ -503,16 +505,27 @@ const SystemPromptSetting = () => {
 
   return (
     <div className={clsx(styles.cell, styles.systemPrompt)}>
-      <div className={styles.label}>{t('systemPrompt')}</div>
+      <div className={styles.systemPromptHeader}>
+        <div className={styles.label}>{t('systemPrompt')}</div>
+        <span
+          className={clsx(
+            styles.systemPromptCount,
+            value.length >= MAX_SYSTEM_PROMPT_LENGTH && styles.systemPromptCountLimit
+          )}
+        >
+          {value.length} / {MAX_SYSTEM_PROMPT_LENGTH}
+        </span>
+      </div>
       <div className={styles.description}>{t('systemPromptHint')}</div>
       <textarea
         className={styles.systemPromptInput}
         value={value}
         rows={4}
+        maxLength={MAX_SYSTEM_PROMPT_LENGTH}
         placeholder={t('systemPromptPlaceholder')}
         onChange={(event) => {
           dirtyRef.current = true
-          setValue(event.target.value)
+          setValue(event.target.value.slice(0, MAX_SYSTEM_PROMPT_LENGTH))
         }}
         onBlur={commit}
       />

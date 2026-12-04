@@ -59,11 +59,28 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 14px;
   padding: 24px;
   color: var(--dsw-alias-label-secondary);
   font-size: 14px;
   text-align: center;
+}
+
+.loadingMark {
+  animation: loadingLogoPulse 1.6s var(--ds-ease-in-out) infinite;
+}
+
+@keyframes loadingLogoPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.94);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
 }
 
 @media not all and (min-width: 768px) {

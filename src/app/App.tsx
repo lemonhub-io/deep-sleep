@@ -24,6 +24,7 @@ import { Toast } from '../components/base/Toast.js'
 import { showToast } from '../components/base/toastState.js'
 import { onUploadNotice } from '../services/attachments.js'
 import { Button } from '../components/base/Button.js'
+import { BrandMark } from '../components/base/BrandMark.js'
 import { stopReadAloud } from '../services/speech/readAloud.js'
 import { CollapsedSider } from '../components/sider/CollapsedSider.js'
 import { closeMobileSider } from '../components/sider/mobileSiderState.js'
@@ -166,23 +167,32 @@ export const App = () => {
             {!settingsReady || !ready || (activeId !== null && !session) ? (
               <div className={styles.loadingView}>
                 {settingsReady && isMobile ? <MobileHeader /> : null}
-                <div className={styles.loadingState} role="status" aria-live="polite">
-                  <span>{t(loadingError ?? 'sessionLoading')}</span>
+                <div
+                  className={styles.loadingState}
+                  role="status"
+                  aria-live="polite"
+                  aria-label={loadingError ? undefined : t('sessionLoading')}
+                >
                   {loadingError ? (
-                    <Button
-                      variant="outlined"
-                      size="m"
-                      onClick={() => {
-                        if (!ready) {
-                          void initialize()
-                        } else if (activeId !== null) {
-                          selectSession(activeId)
-                        }
-                      }}
-                    >
-                      {t('retry')}
-                    </Button>
-                  ) : null}
+                    <>
+                      <span>{t(loadingError)}</span>
+                      <Button
+                        variant="outlined"
+                        size="m"
+                        onClick={() => {
+                          if (!ready) {
+                            void initialize()
+                          } else if (activeId !== null) {
+                            selectSession(activeId)
+                          }
+                        }}
+                      >
+                        {t('retry')}
+                      </Button>
+                    </>
+                  ) : (
+                    <BrandMark size={56} className={styles.loadingMark} />
+                  )}
                 </div>
               </div>
             ) : session ? (

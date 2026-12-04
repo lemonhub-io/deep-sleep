@@ -27,11 +27,19 @@ type Settings = {
 
 const SETTINGS_FILE = 'settings.json'
 
+/** 系统提示词最大字符数，兼顾完整人设说明与每轮上下文开销。 */
+export const MAX_SYSTEM_PROMPT_LENGTH = 2000
+
+const LEGACY_DEFAULT_PROMPTS = new Set(['你是 DeepSleep。', 'You are DeepSleep.'])
+
 /** 位置选择模式跟随浏览器语言，与应用内选择的界面语言无关。 */
 export const isChineseBrowser = () => navigator.language.toLowerCase().startsWith('zh')
 
 /** 首次使用时的系统提示，之后以用户保存的内容为准。 */
-export const defaultSystemPrompt = () => (isChineseBrowser() ? '你是 DeepSleep。' : 'You are DeepSleep.')
+export const defaultSystemPrompt = () => (isChineseBrowser() ? '你是DeepSeek' : 'You are DeepSeek')
+
+export const normalizeSystemPrompt = (value: string) =>
+  value.trim().slice(0, MAX_SYSTEM_PROMPT_LENGTH)
 
 const defaultSettings = (): Settings => ({
   apiKey: null,
@@ -66,7 +74,11 @@ const readSettings = async (directory: StorageDirectory): Promise<Settings> => {
     location: isChineseBrowser()
       ? location?.region === 'CN' && location.province ? location : null
       : location && { region: location.region },
-    systemPrompt: typeof stored.systemPrompt === 'string' ? stored.systemPrompt : defaultSystemPrompt(),
+    systemPrompt: typeof stored.systemPrompt === 'string'
+      ? LEGACY_DEFAULT_PROMPTS.has(stored.systemPrompt)
+        ? defaultSystemPrompt()
+        : normalizeSystemPrompt(stored.systemPrompt)
+      : defaultSystemPrompt(),
     fundSeenDay: typeof stored.fundSeenDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(stored.fundSeenDay)
       ? stored.fundSeenDay
       : '',
@@ -118,7 +130,8 @@ export const activeApiKey = () => (usesPublicApi() ? '' : useSettings.getState()
 export const setThinking = (thinking: boolean) => setPreference({ thinking })
 export const setSearch = (search: boolean) => setPreference({ search })
 export const setSiderCollapsed = (siderCollapsed: boolean) => setPreference({ siderCollapsed })
-export const setSystemPrompt = (systemPrompt: string) => setPreference({ systemPrompt: systemPrompt.trim() })
+export const setSystemPrompt = (systemPrompt: string) =>
+  setPreference({ systemPrompt: normalizeSystemPrompt(systemPrompt) })
 export const markFundSeen = (day: string) => {
   if (useSettings.getState().fundSeenDay !== day) {
     setPreference({ fundSeenDay: day })

@@ -4,12 +4,14 @@ import { tokenCostNano } from '../src/services/fundPrice.js'
 import { isPublicPeak, PUBLIC_API_HEADER, PUBLIC_MODEL } from '../src/services/publicApi.js'
 import { Accounts } from './accounts.js'
 import { allowedOrigin, authResponse, sessionToken } from './authHttp.js'
+import { handleSync } from './sync.js'
 
 export { Accounts }
 
 type Env = {
   ASSETS: Fetcher
   ACCOUNTS: DurableObjectNamespace<Accounts>
+  SESSIONS: R2Bucket
   AUTH_ORIGIN?: string
   /** 预置公共接口的 DeepSeek 密钥，只通过 wrangler secret 配置。 */
   PUBLIC_API_KEY?: string
@@ -163,22 +165,29 @@ export default {
     }
 
     const path = url.pathname.slice(API_PREFIX.length)
-    const method = path === '/fund'
-      ? 'GET'
-      : API_METHODS.get(path) ?? (FILE_PATH.test(path) ? 'DELETE' : undefined)
-    if (!method) {
-      return apiError(404, 'Unknown API endpoint')
-    }
-    if (request.method !== method) {
-      return apiError(405, 'Method not allowed', { Allow: method })
-    }
-    if (method !== 'GET' && request.headers.get('Origin') !== url.origin) {
-      return apiError(403, 'Same-origin request required')
+    // 同步只认登录账号，不走 DeepSeek 接口表，也不要求 API Key。
+    const syncing = path === '/sync' || path.startsWith('/sync/')
+    if (!syncing) {
+      const method = path === '/fund'
+        ? 'GET'
+        : API_METHODS.get(path) ?? (FILE_PATH.test(path) ? 'DELETE' : undefined)
+      if (!method) {
+        return apiError(404, 'Unknown API endpoint')
+      }
+      if (request.method !== method) {
+        return apiError(405, 'Method not allowed', { Allow: method })
+      }
+      if (method !== 'GET' && request.headers.get('Origin') !== url.origin) {
+        return apiError(403, 'Same-origin request required')
+      }
     }
     const token = sessionToken(request)
     const account = token ? await accounts.getAccount(token) : null
     if (!account || request.headers.get(ACCOUNT_HEADER) !== account.id) {
       return apiError(401, 'DeepSleep account required', { [SESSION_REQUIRED_HEADER]: '1' })
+    }
+    if (path === '/sync' || path.startsWith('/sync/')) {
+      return handleSync(request, env.SESSIONS, account.id, path)
     }
     if (path === '/fund') {
       return Response.json(await accounts.fundLedger(), { headers: API_RESPONSE_HEADERS })

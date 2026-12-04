@@ -120,6 +120,7 @@ const deletionTasks = new Set<Promise<boolean>>()
 const streamFlushes = new Map<string, () => void>()
 let accessSequence = 0
 let historyEpoch = 0
+let replacedHistory = false
 let initTask: Promise<void> | undefined
 const sessionLoads = new Map<string, { promise: Promise<void> }>()
 
@@ -131,6 +132,74 @@ export const hasPendingChatWork = () => {
     deletionTasks.size > 0 ||
     Object.keys(streaming).length > 0
   )
+}
+
+/** 同步开始时记下代数；导入或清空会推进它，进行中的写入随即作废。 */
+export const historyGeneration = () => historyEpoch
+
+/** 正在生成、删除、导入或还有未落盘修改时，不能用云端副本覆盖。 */
+export const isSessionBusy = (id: string) =>
+  get().importingHistory ||
+  deletingSessions.has(id) ||
+  unsavedSessions.has(id) ||
+  Object.hasOwn(get().streaming, id)
+
+/** 云端副本已经写入本地库。只改内存，不再走 persist，避免把同一份内容传回去。 */
+export const noteRemoteSession = (session: Session) => {
+  if (isSessionBusy(session.id)) {
+    return
+  }
+  const current = getSession(session.id)
+  if (current && current.updatedAt > session.updatedAt) {
+    return
+  }
+  const summary = get().sessions.find((item) => item.id === session.id)
+  if (!current && summary && summary.updatedAt > session.updatedAt) {
+    return
+  }
+  unsavedSessions.delete(session.id)
+  const nextSummary = toSessionSummary(session)
+  set((state) => {
+    const listed = state.sessions.some((item) => item.id === session.id)
+    return {
+      sessions: sortSessions(
+        listed
+          ? state.sessions.map((item) => (item.id === session.id ? nextSummary : item))
+          : [...state.sessions, nextSummary],
+      ),
+      sessionCache: Object.hasOwn(state.sessionCache, session.id)
+        ? { ...state.sessionCache, [session.id]: session }
+        : state.sessionCache,
+      sessionSaveErrors: Object.fromEntries(
+        Object.entries(state.sessionSaveErrors).filter(([key]) => key !== session.id),
+      ),
+    }
+  })
+}
+
+/** 云端删除已经在本地库生效。只清内存，不再调度同步。 */
+export const noteRemoteDelete = (id: string) => {
+  if (get().importingHistory || Object.hasOwn(get().streaming, id)) {
+    return
+  }
+  sessionLoads.delete(id)
+  sessionAccess.delete(id)
+  unsavedSessions.delete(id)
+  pendingFiles.delete(id)
+  clearDraft(id)
+  set((state) => ({
+    sessions: state.sessions.filter((session) => session.id !== id),
+    sessionCache: Object.fromEntries(
+      Object.entries(state.sessionCache).filter(([key]) => key !== id),
+    ),
+    sessionLoadErrors: Object.fromEntries(
+      Object.entries(state.sessionLoadErrors).filter(([key]) => key !== id),
+    ),
+    sessionSaveErrors: Object.fromEntries(
+      Object.entries(state.sessionSaveErrors).filter(([key]) => key !== id),
+    ),
+    activeId: state.activeId === id ? null : state.activeId,
+  }))
 }
 
 const touchSession = (id: string) => sessionAccess.set(id, ++accessSequence)
@@ -215,6 +284,7 @@ const persist = (sessionId: string) => {
         }
         if (getSession(sessionId) === session) {
           unsavedSessions.delete(sessionId)
+          void import('./sync.js').then((sync) => sync.scheduleSessionSync())
           set((state) => ({
             sessionSaveErrors: Object.fromEntries(
               Object.entries(state.sessionSaveErrors).filter(([id]) => id !== sessionId)
@@ -263,7 +333,12 @@ export const bindChatPersistence = () => {
   }
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('pagehide', save)
+  let stopSync = () => {}
+  void import('./sync.js').then((sync) => {
+    stopSync = sync.watchSessionSync()
+  })
   return () => {
+    stopSync()
     document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('pagehide', save)
   }
@@ -285,8 +360,8 @@ const createReply = (): AssistantMessage => {
   }
 }
 
-/** 仍在生成中的回复（页面关闭或导出时未结束）按「已停止」处理 */
-const settleInterrupted = (session: Session): Session => {
+/** 仍在生成中的回复（页面关闭、导出或从其他设备拉下时未结束）按「已停止」处理 */
+export const settleInterrupted = (session: Session): Session => {
   if (
     !session.messages.some(
       (m) => m.role === 'assistant' && (m.status === 'pending' || m.status === 'streaming')
@@ -318,6 +393,7 @@ export const initChat = (): Promise<void> => {
       const summaries = await db.loadSessionSummaries()
       if (epoch === historyEpoch) {
         set({ ready: true, sessions: sortSessions(summaries) })
+        void import('./sync.js').then((sync) => sync.scheduleSessionSync())
       }
     } catch (error) {
       if (epoch === historyEpoch) {
@@ -434,6 +510,7 @@ export const replaceHistory = async (write: (staging: db.HistoryWriter) => Promi
       sessionSaveErrors: {},
       activeId: null,
     })
+    replacedHistory = true
     return summaries.length
   } finally {
     set({ importingHistory: false })
@@ -444,6 +521,10 @@ export const replaceHistory = async (write: (staging: db.HistoryWriter) => Promi
       void ensureSessionLoaded(activeId)
     } else if (!ready) {
       void initChat()
+    }
+    if (replacedHistory) {
+      replacedHistory = false
+      void import('./sync.js').then((sync) => sync.requestFullSync())
     }
   }
 }
@@ -473,15 +554,17 @@ export const renameSession = (id: string, title: string) => {
     titleRequests.delete(controller)
   }
   if (getSession(id)) {
-    updateSession(id, (session) => ({ ...session, title }))
+    updateSession(id, (session) => ({ ...session, title, updatedAt: Date.now() }))
     persist(id)
   } else {
     set((state) => ({
       sessions: state.sessions.map((session) =>
-        session.id === id ? { ...session, title } : session
+        session.id === id ? { ...session, title, updatedAt: Date.now() } : session
       ),
     }))
-    void db.renameSession(id, title).catch(db.reportStorageError('rename session'))
+    void db.renameSession(id, title).then(() =>
+      import('./sync.js').then((sync) => sync.scheduleSessionSync()),
+    ).catch(db.reportStorageError('rename session'))
   }
 }
 
@@ -509,6 +592,7 @@ const removeSessionData = async (id: string): Promise<boolean> => {
       return false
     }
     await db.deleteSession(id)
+    void import('./sync.js').then((sync) => sync.scheduleSessionSync())
     if (epoch !== historyEpoch) {
       return true
     }
@@ -691,7 +775,11 @@ export const selectMessageVersion = (sessionId: string, messageId: string) => {
   if (getStreamController(sessionId)) {
     return
   }
-  updateSession(sessionId, (session) => selectVersion(session, messageId))
+  updateSession(sessionId, (session) => {
+    const next = selectVersion(session, messageId)
+    // 同步只看 updatedAt。切换分支不推进时间的话，其他设备收不到这次选择。
+    return next === session ? session : { ...next, updatedAt: Date.now() }
+  })
   persist(sessionId)
 }
 
@@ -1139,11 +1227,13 @@ const streamReply = async (
     streamFlushes.delete(sessionId)
     cancelAnimationFrame(frame)
     updateReply(sessionId, reply)
+    // 发送时的 updatedAt 不含最终正文。先推进再落盘，同步才不会停在半截回复上。
+    updateSession(sessionId, (session) => ({ ...session, updatedAt: Date.now() }))
+    persist(sessionId)
     set((state) => ({
       streaming: Object.fromEntries(
         Object.entries(state.streaming).filter(([id]) => id !== sessionId)
       ),
     }))
-    persist(sessionId)
   }
 }

@@ -16,6 +16,10 @@ directory = "./dist-worker"
 binding = "ASSETS"
 run_worker_first = ["/api", "/api/*"]
 
+[[r2_buckets]]
+binding = "SESSIONS"
+bucket_name = "deep-sleep-sessions"
+
 [[durable_objects.bindings]]
 name = "ACCOUNTS"
 class_name = "Accounts"

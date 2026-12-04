@@ -194,14 +194,23 @@ const commitSession = async (
   }
 }
 
-export const saveSession = (session: Session, files: StoredFile[] = []) =>
+export const saveSession = (
+  session: Session,
+  files: StoredFile[] = [],
+  mode?: 'if-not-newer' | 'restore',
+) =>
   withStorage('history', async (root) => {
     const history = await readHistory(root)
     assertCurrentHistory(history)
-    if (!history.sessions.has(session.id) && knownSessions.has(session.id)) {
+    const existing = history.sessions.get(session.id)
+    if (mode === 'if-not-newer' && existing && existing.updatedAt > session.updatedAt) {
+      return 'stale' as const
+    }
+    if (!existing && knownSessions.has(session.id) && mode !== 'restore') {
       throw new Error('Chat was deleted in another tab')
     }
     await commitSession(root, history, session, files)
+    return 'saved' as const
   })
 
 export const renameSession = (id: string, title: string) =>
@@ -210,18 +219,21 @@ export const renameSession = (id: string, title: string) =>
     assertCurrentHistory(history)
     const session = await readSession(history, id)
     if (session) {
-      await commitSession(root, history, { ...session, title }, [])
+      await commitSession(root, history, { ...session, title, updatedAt: Date.now() }, [])
     }
   })
 
 /** 删除会话时仅移除不再被任何会话引用的本地原件。 */
-export const deleteSession = (id: string) =>
+export const deleteSession = (id: string, deletedAt?: number) =>
   withStorage('history', async (root) => {
     const history = await readHistory(root)
     assertCurrentHistory(history)
     const deleted = history.sessions.get(id)
     if (!deleted) {
-      return
+      return 'missing' as const
+    }
+    if (deletedAt !== undefined && deleted.updatedAt > deletedAt) {
+      return 'stale' as const
     }
     history.sessions.delete(id)
     const referenced = new Set([...history.sessions.values()].flatMap((entry) => entry.fileIds))
@@ -235,6 +247,7 @@ export const deleteSession = (id: string) =>
     }
     await writeIndex(root, history)
     await Promise.all(removed.map((name) => removeEntry(history.directory, name)))
+    return 'deleted' as const
   })
 
 const stagingWriter = (history: History): HistoryWriter => ({

@@ -19,6 +19,7 @@ import {
   importHistory,
 } from '../../services/chat/backup.js'
 import { useIsMobile } from '../../app/viewport.js'
+import { syncNow, useSessionSync } from '../../services/chat/sync.js'
 import { useChatStore } from '../../services/chat/store.js'
 import { AccountError, logout, setPasswordLogin, useAccount } from '../../services/auth.js'
 import { installApp, usePwa } from '../../pwa/pwa.js'
@@ -134,6 +135,7 @@ const SettingsContent = ({
             ) : (
               <>
                 <ApiSourceSetting editor={apiKeyEditor} isMobile={isMobile} />
+                <SessionSync disabled={historyBusy} />
                 <ImportHistory historyImport={historyImport} disabled={historyBusy} />
                 <ExportHistory disabled={historyBusy} />
                 <SettingCell
@@ -668,6 +670,39 @@ const useHistoryImport = () => {
     },
     confirm,
   }
+}
+
+const SessionSync = ({ disabled }: { disabled: boolean }) => {
+  const t = useTranslate()
+  const phase = useSessionSync((state) => state.phase)
+  const status: Status =
+    phase === 'working'
+      ? { key: 'syncWorking' }
+      : phase === 'done'
+        ? { key: 'syncDone' }
+        : phase === 'error'
+          ? { key: 'syncFailed', error: true }
+          : null
+  return (
+    <SettingCell
+      label={t('syncLabel')}
+      description={t('syncDescription')}
+      status={status}
+      action={
+        <Button
+          variant="outlined"
+          size="m"
+          className={styles.cellButton}
+          disabled={disabled || phase === 'working'}
+          aria-busy={phase === 'working'}
+          aria-label={phase === 'working' ? t('syncWorking') : undefined}
+          onClick={() => void syncNow()}
+        >
+          {phase === 'working' ? <IconLoadingOutline16 /> : t('syncNow')}
+        </Button>
+      }
+    />
+  )
 }
 
 /** 导入 = 覆盖：用选中文件替换本地全部会话与附件。 */

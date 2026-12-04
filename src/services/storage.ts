@@ -111,7 +111,7 @@ const withLock = <T>(name: string, mode: LockMode, run: () => Promise<T>) => {
 }
 
 export const withStorage = async <T>(
-  area: 'settings' | 'history' | 'usage',
+  area: 'settings' | 'history' | 'usage' | 'sync',
   run: (root: StorageDirectory) => Promise<T>,
   mode: LockMode = 'exclusive'
 ): Promise<T> => {

@@ -167,10 +167,12 @@ export default {
     const path = url.pathname.slice(API_PREFIX.length)
     // 同步只认登录账号，不走 DeepSeek 接口表，也不要求 API Key。
     const syncing = path === '/sync' || path.startsWith('/sync/')
-    if (!syncing) {
-      const method = path === '/fund'
+    const method = syncing
+      ? request.method
+      : path === '/fund'
         ? 'GET'
         : API_METHODS.get(path) ?? (FILE_PATH.test(path) ? 'DELETE' : undefined)
+    if (!syncing) {
       if (!method) {
         return apiError(404, 'Unknown API endpoint')
       }

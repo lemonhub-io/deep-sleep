@@ -35,9 +35,16 @@
   gap: 8px;
 
   > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     padding: 10px 12px;
     border-radius: 12px;
     background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  dt {
+    font-size: 12px;
   }
 
   dd {

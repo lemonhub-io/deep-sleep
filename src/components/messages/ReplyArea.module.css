@@ -22,6 +22,21 @@
   font: var(--dsw-font-markdown-base);
 }
 
+.titleChevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 220ms var(--ds-motion-out);
+}
+
+.titleChevronOpen {
+  transform: rotate(90deg);
+}
+
+.steps {
+  animation: var(--ds-motion-reveal);
+}
+
 .shimmer {
   color: transparent;
   background: linear-gradient(
@@ -138,6 +153,11 @@
   &.clickable {
     width: fit-content;
     cursor: pointer;
+    transition: transform 160ms var(--ds-motion-out);
+
+    &:active {
+      transform: scale(var(--ds-press-scale, 0.98));
+    }
   }
 
   &.clickable::before,
@@ -282,6 +302,11 @@
   color: var(--dsw-alias-label-secondary);
   background: var(--dsw-alias-markdown-tag);
   cursor: pointer;
+  transition: transform 160ms var(--ds-motion-out), background-color 160ms ease-out;
+
+  &:active:not(.chipFailed) {
+    transform: scale(var(--ds-press-scale, 0.96));
+  }
 }
 
 .chipFailed {

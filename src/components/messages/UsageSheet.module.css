@@ -5,7 +5,9 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   animation: var(--ds-motion-fade);
 }
 
@@ -18,13 +20,8 @@
   border-radius: 22px 22px 0 0;
   background: var(--ds-raised);
   color: var(--dsw-alias-label-primary);
-  animation: sheetIn 280ms var(--ds-motion-out);
-}
-
-@keyframes sheetIn {
-  from {
-    transform: translateY(16px);
-  }
+  box-shadow: var(--ds-float-shadow);
+  animation: var(--ds-motion-sheet);
 }
 
 .handle {
@@ -137,4 +134,8 @@
 
 .ring {
   flex-shrink: 0;
+
+  circle:last-child {
+    transition: stroke-dasharray 520ms var(--ds-motion-out);
+  }
 }

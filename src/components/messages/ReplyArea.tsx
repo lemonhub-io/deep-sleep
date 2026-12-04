@@ -4,7 +4,6 @@ import { memo, useEffect, useState, type ReactNode } from 'react'
 import {
   IconBrowseOutline16,
   IconBrowseWarningOutline16,
-  IconChevronDownOutline14,
   IconChevronRightOutline14,
   IconCheckedOutline14,
   IconCloseFill14,
@@ -86,7 +85,9 @@ export const ReplyArea = memo(function ReplyArea({
       {title ? (
         <div className={styles.title} onClick={() => setOpen((value) => !value)}>
           <span className={clsx(styles.titleText, titleActive && styles.shimmer)}>{title}</span>
-          {open ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
+          <span className={clsx(styles.titleChevron, open && styles.titleChevronOpen)}>
+            <IconChevronRightOutline14 />
+          </span>
         </div>
       ) : null}
       {open || !title ? (

@@ -113,46 +113,47 @@ const SettingsContent = ({
           ))}
         </div>
         <div role="tabpanel" className={styles.content}>
-          {section === 'general' ? (
-            <>
-              <SystemPromptSetting />
-              <ThemeSetting />
-              <LocaleSetting />
-              <TtsVoiceSetting />
-              <LocationSetting />
-              <AppInstallSetting />
-            </>
-          ) : section === 'usage' ? (
-            <UsagePanel />
-          ) : section === 'fund' ? (
-            <FundPanel />
-          ) : section === 'support' ? (
-            <SupportPanel />
-          ) : section === 'account' ? (
-            <AccountSettings />
-          ) : (
-            <>
-              <ApiSourceSetting editor={apiKeyEditor} isMobile={isMobile} />
-              <ImportHistory historyImport={historyImport} disabled={historyBusy} />
-              <ExportHistory disabled={historyBusy} />
-              <SettingCell
-                label={t('deleteAllSessions')}
-                status={null}
-                action={
-                  <Button
-                    variant="dangerOutlined"
-                    size="m"
-                    className={styles.cellButton}
-                    disabled={historyBusy}
-                    onClick={historyDelete.open}
-                  >
-                    {t('delete')}
-                  </Button>
-                }
-              />
-
-            </>
-          )}
+          <div key={section} className={styles.sectionPanel}>
+            {section === 'general' ? (
+              <>
+                <SystemPromptSetting />
+                <ThemeSetting />
+                <LocaleSetting />
+                <TtsVoiceSetting />
+                <LocationSetting />
+                <AppInstallSetting />
+              </>
+            ) : section === 'usage' ? (
+              <UsagePanel />
+            ) : section === 'fund' ? (
+              <FundPanel />
+            ) : section === 'support' ? (
+              <SupportPanel />
+            ) : section === 'account' ? (
+              <AccountSettings />
+            ) : (
+              <>
+                <ApiSourceSetting editor={apiKeyEditor} isMobile={isMobile} />
+                <ImportHistory historyImport={historyImport} disabled={historyBusy} />
+                <ExportHistory disabled={historyBusy} />
+                <SettingCell
+                  label={t('deleteAllSessions')}
+                  status={null}
+                  action={
+                    <Button
+                      variant="dangerOutlined"
+                      size="m"
+                      className={styles.cellButton}
+                      disabled={historyBusy}
+                      onClick={historyDelete.open}
+                    >
+                      {t('delete')}
+                    </Button>
+                  }
+                />
+              </>
+            )}
+          </div>
         </div>
       </Modal>
       {historyImport.file ? <ImportConfirm historyImport={historyImport} /> : null}

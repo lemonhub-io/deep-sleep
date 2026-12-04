@@ -3,8 +3,8 @@
   align-items: center;
   flex-shrink: 0;
   box-sizing: border-box;
-  min-height: calc(58px + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) 16px 0;
+  min-height: calc(56px + env(safe-area-inset-top));
+  padding: max(6px, env(safe-area-inset-top)) 14px 4px;
 }
 
 .spacer {
@@ -14,7 +14,7 @@
 .title {
   flex: 1;
   min-width: 0;
-  margin: 0 12px;
+  margin: 0 10px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

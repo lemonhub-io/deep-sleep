@@ -97,7 +97,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
+  width: calc(100% + 12px);
   padding-top: 12px;
   padding-bottom: 10px;
 }
@@ -105,7 +106,7 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   opacity: 0;
   transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
 }
@@ -155,5 +156,9 @@
   &.summaryActive {
     background-color: var(--dsw-alias-interactive-bg-hover);
     --search-row-site-logo-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:active {
+    transform: scale(var(--ds-press-scale, 0.97));
   }
 }

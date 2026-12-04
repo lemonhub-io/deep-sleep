@@ -27,6 +27,10 @@
     overscroll-behavior-y: contain;
     scrollbar-color: var(--scroll-color) transparent;
   }
+
+  .column {
+    max-width: calc(100% - 24px);
+  }
 }
 
 .column {

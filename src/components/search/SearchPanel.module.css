@@ -9,6 +9,7 @@
   border-left: 1px solid var(--dsw-alias-border-l2);
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-base);
+  animation: var(--ds-motion-panel-right);
 }
 
 .header {
@@ -47,10 +48,16 @@
   margin-bottom: 6px;
   padding: 12px;
   border-radius: 12px;
-  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+  transition:
+    background-color var(--ds-transition-duration) var(--ds-ease-in-out),
+    transform 160ms var(--ds-motion-out);
 
   &:hover {
     background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:active {
+    transform: scale(var(--ds-press-scale, 0.99));
   }
 }
 
@@ -62,5 +69,6 @@
     width: auto;
     max-width: none;
     border-left: none;
+    animation: var(--ds-motion-sheet);
   }
 }

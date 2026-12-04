@@ -26,10 +26,16 @@
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
   user-select: none;
-  transition: background-color 140ms ease-out;
+  transition:
+    background-color 140ms ease-out,
+    transform 150ms var(--ds-motion-out);
 
   &:hover {
     background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:active {
+    transform: scale(var(--ds-press-scale, 0.985));
   }
 }
 

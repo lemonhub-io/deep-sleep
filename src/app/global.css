@@ -70,6 +70,41 @@ body.change-theme *::after {
   }
 }
 
+@keyframes deepsleep-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+}
+
+@keyframes deepsleep-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes deepsleep-panel-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+
+@keyframes deepsleep-panel-left {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+@keyframes deepsleep-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
 /* 状态切换后图标弹入，如复制成功的对勾 */
 @keyframes deepsleep-icon-in {
   from {

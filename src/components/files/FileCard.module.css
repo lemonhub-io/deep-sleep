@@ -11,15 +11,17 @@
   border: 1px solid var(--dsw-alias-border-l2);
   background-color: var(--dsw-specific-input-major);
   cursor: default;
-  transition: background-color 0.2s ease-in-out;
+  transition: background-color 0.2s ease-in-out, border-color 180ms ease-out;
 
   > a {
     position: absolute;
     inset: 0;
   }
 
-  &:hover .remove {
+  &:hover .remove,
+  &:focus-within .remove {
     opacity: 1;
+    transform: scale(1);
   }
 }
 
@@ -118,7 +120,14 @@
   background-color: var(--dsw-alias-button-contrast-fill);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s ease-in-out;
+  transform: scale(0.84);
+  transition:
+    opacity 0.2s ease-in-out,
+    transform 180ms var(--ds-motion-out);
+
+  &:active {
+    transform: scale(0.9);
+  }
 }
 
 .invalidRemove {

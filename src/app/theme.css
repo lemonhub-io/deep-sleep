@@ -29,6 +29,11 @@ body {
   --ds-motion-fade: deepsleep-fade 190ms ease-out both;
   --ds-motion-pop: deepsleep-pop 300ms var(--ds-motion-out) both;
   --ds-motion-drop: deepsleep-drop 200ms var(--ds-motion-out) both;
+  --ds-motion-scale-in: deepsleep-scale-in 220ms var(--ds-motion-spring) both;
+  --ds-motion-reveal: deepsleep-reveal 200ms var(--ds-motion-out) both;
+  --ds-motion-panel-right: deepsleep-panel-right 220ms var(--ds-motion-out) both;
+  --ds-motion-panel-left: deepsleep-panel-left 220ms var(--ds-motion-out) both;
+  --ds-motion-sheet: deepsleep-sheet-up 260ms var(--ds-motion-out) both;
   --ds-motion-icon-in: deepsleep-icon-in 320ms var(--ds-motion-spring) both;
   --ds-hover-transition:
     background-color 160ms ease-out, color 160ms ease-out, box-shadow 200ms ease-out,

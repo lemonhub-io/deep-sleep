@@ -8,4 +8,5 @@
   border: 1px solid var(--dsw-alias-border-inverted);
   background: var(--dsw-specific-menu);
   box-shadow: var(--dsw-shadow-lv3);
+  animation: var(--ds-motion-drop);
 }

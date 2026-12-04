@@ -9,25 +9,26 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  height: 64px;
-  padding: 0 22px;
+  height: 62px;
+  padding: 0 20px;
   box-sizing: border-box;
   background: var(--dsw-alias-bg-base);
 }
 
 .title {
-  max-width: 480px;
-  padding: 8px 10px;
+  max-width: min(560px, 100%);
+  padding: 6px 10px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 15px;
   font-weight: 650;
   color: var(--dsw-alias-label-primary);
+  transition: margin-left 240ms var(--ds-motion-out);
 }
 
 .withCollapsedSider {
-  margin-left: 113px;
+  margin-left: 84px;
 }
 
 .inputContainer {
@@ -39,20 +40,19 @@
   align-items: center;
   box-sizing: border-box;
   width: calc(var(--message-list-max-width) - 2 * var(--message-list-padding-horizontal));
-  max-width: calc(100% - 32px);
+  max-width: calc(100% - 40px);
   margin: auto auto 0;
   background: linear-gradient(
     to bottom,
     transparent 0%,
-    transparent 30%,
-    var(--dsw-alias-bg-base) 30%,
+    var(--dsw-alias-bg-base) 28%,
     var(--dsw-alias-bg-base) 100%
   );
 }
 
 .caveat {
   width: 100%;
-  padding: 9px 0;
+  padding: 8px 0 9px;
   font-size: 11px;
   line-height: 16px;
   text-align: center;
@@ -65,6 +65,7 @@
     position: relative;
     bottom: auto;
     flex-shrink: 0;
+    max-width: calc(100% - 24px);
     margin: 0 auto;
     padding-bottom: env(safe-area-inset-bottom);
   }

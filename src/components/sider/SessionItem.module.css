@@ -13,7 +13,12 @@
   transition:
     background-color 160ms ease-out,
     color 160ms ease-out,
-    box-shadow 220ms ease-out;
+    box-shadow 220ms ease-out,
+    transform 160ms var(--ds-motion-out);
+
+  &:active:not(.active) {
+    transform: scale(var(--ds-press-scale, 0.985));
+  }
 
   &.active {
     background-color: var(--dsw-specific-sidebar-nav-item-active-accent);

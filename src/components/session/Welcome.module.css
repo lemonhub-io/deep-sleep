@@ -32,6 +32,7 @@
 @keyframes markIn {
   from {
     opacity: 0;
+    transform: translateY(8px) scale(0.92);
   }
 }
 
@@ -41,11 +42,20 @@
   font-size: 20px;
   font-weight: 600;
   line-height: 28px;
-  animation: markIn 420ms var(--ds-motion-out) 80ms both;
+  animation: greetingIn 400ms var(--ds-motion-out) 60ms both;
+}
+
+@keyframes greetingIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .composer {
   width: 100%;
+  animation: var(--ds-motion-enter);
+  animation-delay: 110ms;
 }
 
 @media (max-width: 767px) {
@@ -57,7 +67,7 @@
     flex: 1;
     min-height: 0;
     margin: 0;
-    padding: 0 16px env(safe-area-inset-bottom);
+    padding: 0 16px max(14px, env(safe-area-inset-bottom));
   }
 
   .hero {

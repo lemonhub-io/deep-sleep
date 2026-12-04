@@ -94,9 +94,15 @@
   white-space: normal;
   cursor: pointer;
   user-select: none;
-  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+  transition:
+    background-color var(--ds-transition-duration) var(--ds-ease-in-out),
+    transform 150ms var(--ds-motion-out);
 
   &:hover {
     background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:active {
+    transform: scale(var(--ds-press-scale, 0.985));
   }
 }
